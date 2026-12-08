@@ -29,7 +29,7 @@ const tone = ({ h, l = .8, c = .15, dk = .2 }) =>
   `linear-gradient(155deg, ${ok(l, c, h)}, ${mix(ok(l - dk * .6, c * 1.2, h + 10), ok(l, c, h), 50)})`;
 
 export const spaces = [
-  { id: 'space1',  title: '', label: ['coral', ''], cover: { bg: tone(PALETTE[0]),  fg: '#fff' }, load: () => import('../spaces/space1/space.js') },
+  { id: 'space1',  title: '메모장', label: ['coral', ''], cover: { bg: tone(PALETTE[0]),  fg: '#fff' }, load: () => import('../spaces/space1/space.js') },
   { id: 'space2',  title: '', label: ['peach', ''], cover: { bg: tone(PALETTE[1]),  fg: '#fff' }, load: () => import('../spaces/space2/space.js') },
   { id: 'space3',  title: '', label: ['apricot', ''], cover: { bg: tone(PALETTE[2]),  fg: '#fff' }, load: () => import('../spaces/space3/space.js') },
   { id: 'space4',  title: '', label: ['butter', ''], cover: { bg: tone(PALETTE[3]),  fg: '#fff' }, load: () => import('../spaces/space4/space.js') },
