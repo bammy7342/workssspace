@@ -1,8 +1,10 @@
 // 저장. ctx.store만 씀
 // list      = [{ id, type, title, folder, tags, font, at, made, chars, peek }]   글 목록
+//             worlds = 이어 둔 세계관 파일 id들. 세계관 내용은 여기 없고 ex 세계관에만 있음 (ctx.borrow)
 // doc:<id>  = [{ id, title, html, notes }]             글 내용. 긴 글은 챕터마다 하나, 나머지는 하나뿐. notes = 첨삭 [{ id, text, fix }]
 // old:<id>  = [{ at, chars, title, type, parts }]      지난 버전 (최근 것이 앞)
-// world:<id> = 긴 글의 세계, ui:<id> = 열어 둔 탭과 칸 너비
+// world:<id> = 예전 긴 글의 세계. moveWorlds가 ex 세계관으로 옮긴 뒤 사본으로만 남음 (moved = 옮긴 파일)
+// ui:<id> = 열어 둔 탭과 칸 너비
 // folders   = [이름]    goal = 하루 목표    days = { '2026-12-10': 글자 수 }
 import { config } from './config.js';
 import { toText, count, esc } from './text.js';
@@ -23,9 +25,16 @@ export function createData(store) {
 
   return {
     list, patch, doc, olds, folders,
-    // 긴 글의 세계: items = [{ id, kind, name, text, x, y }], links = [{ id, a, b, label }]
-    world: async id => ({ items: [], links: [], ...await store.get('world:' + id, {}) }),
-    saveWorld: (id, w) => store.set('world:' + id, w),
+    // 예전에 긴 글 안에 저장한 세계를 ex 세계관 파일로 옮기기. 글마다 한 번만
+    async moveWorlds(lib) {
+      for (const p of await list()) {
+        const w = await store.get('world:' + p.id, null);
+        if (!w?.items?.length || w.moved) continue;
+        const file = await lib.adopt({ id: 'from-' + p.id, name: p.title, at: p.at, items: w.items, links: w.links ?? [] });
+        await patch(p.id, { worlds: [...new Set([...(p.worlds ?? []), file])] });
+        await store.set('world:' + p.id, { ...w, moved: file });
+      }
+    },
     // 화면 상태 (고른 카테고리, 열어 둔 탭, 칸 너비)
     ui: (key, def) => store.get('ui:' + key, def),
     setUi: (key, v) => store.set('ui:' + key, v),

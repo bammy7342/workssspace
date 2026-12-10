@@ -1,0 +1,51 @@
+// 다른 공간(글쓰기툴)에 빌려주는 것. 다른 공간은 이 폴더를 모르고 ctx.borrow('world')로만 받음
+import { config } from './config.js';
+import { createData } from './data.js';
+import { openDoc } from './doc.js';
+import { createUI } from './ui.js';
+import { freeSpot } from './place.js';
+
+export function share(ctx) {
+  const data = createData(ctx.store);
+  let styled = false;
+  const style = () => { if (!styled) { styled = true; ctx.loadCss(new URL('./style.css', import.meta.url)); } };
+  return {
+    kinds: config.kinds,
+    shapes: Object.entries(config.shapes).map(([id, s]) => ({ id, name: s.name, note: s.note, land: !!s.land })),      // land = 만들 때 지형을 고름
+    list: async () => (await data.list()).filter(f => config.shapes[f.shape]).map(f => ({ ...f, title: f.name.trim() || `이름 없는 ${config.shapes[f.shape].name}` })),
+    portrait: async (shape, land) => (await import('./scene.js')).portrait(shape, land),
+    // 지형 고르기 창을 layer 위에 띄움. 고른 지형 또는 null
+    async pickLand(layer, shape) {
+      style();
+      const { pickLand } = await import('./land.js');
+      const root = ctx.h('div'), box = ctx.h('div.space-world.wo-float', {}, root);
+      layer.append(box);
+      try { return await pickLand(Object.assign(Object.create(ctx), createUI(ctx, root)), shape); } finally { box.remove(); }
+    },
+    // 글에 이은 파일은 비어 있어도 저절로 지우지 않음 (stay)
+    create: ({ shape, name = '', novel = false, land }) => data.create(shape, { name, novel, stay: true, ...(land ? { land } : {}) }),
+    tie: id => data.patch(id, { stay: true }),
+    open: id => openDoc(data, id),
+    // 예전 글쓰기툴의 세계 { items, links }를 행성 파일로. 같은 id가 이미 있으면 그대로 둠
+    async adopt({ id, name, at, items, links }) {
+      if (await data.find(id)) return id;
+      const nodes = [{ id: 'root', parent: null, name: '', text: '', p: [0, 0, 0] }];
+      for (const i of items) {
+        const k = config.kinds[i.kind];
+        nodes.push({ id: i.id, parent: 'root', name: i.name ?? '', text: i.text ?? '', mark: k?.mark ?? 'none', color: k?.paint ?? 'slate', p: freeSpot(nodes, 'root'), ...(k ? { kind: i.kind } : {}), x: i.x, y: i.y });
+      }
+      await data.put(id, { nodes, links: links.map(l => ({ ...l })) });
+      await data.create('planet', { id, name, novel: true, stay: true, at, count: items.length });
+      return id;
+    },
+    // el 안에 3D 화면을 엶. 돌려준 함수로 닫음
+    async mount(el, hold) {
+      style();
+      const { renderMap } = await import('./map.js');
+      const root = ctx.h('div.space-root'), box = ctx.h('div.space-world.wo-embed', {}, root);
+      el.replaceChildren(box);
+      const app = Object.assign(Object.create(ctx), createUI(ctx, root));
+      return renderMap(root, app, hold, { embed: true });
+    },
+  };
+}

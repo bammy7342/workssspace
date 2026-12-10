@@ -18,6 +18,7 @@ export const config = {
   // 아이디어 카드의 표지 사진 (세로 사진, 가로:세로 = 0.73). 어떤 페이지에 쓸지는 core/registry.js의 photo
   covers: {
     writing: 'assets/covers/writing.jpg',  // 나무 책상 위 노트와 펜 (사진: Kira auf der Heide, Unsplash 무료 사진)
+    world:   'assets/covers/world.jpg',    // 세계관 공간에서 그린 행성 그림
     wall:    'assets/covers/wall.jpg',     // 벽에 비친 풀 그림자. 아직 주제가 없는 페이지 (Unsplash 무료 사진 uWVh-OSEEZo)
   },
   // 커스텀 > 배경에 나오는 것. 사진을 위 scenes에 넣고 여기에 한 줄

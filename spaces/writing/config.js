@@ -20,12 +20,4 @@ export const config = {
     { name: '회의 정리', heads: ['언제, 누구와', '나눈 이야기', '정한 것', '다음에 할 일'] },
     { name: '빈 틀',     heads: ['첫 번째 제목'] },
   ],
-  // 긴 글의 세계. color가 있는 것만 관계도에 점으로 나옴
-  kinds: {
-    back:   { name: '세계 배경', icon: 'photo', hint: '시대, 규칙, 분위기' },
-    story:  { name: '스토리',    icon: 'files', hint: '줄거리, 복선, 결말' },
-    person: { name: '인물',      color: '#b7a3f0', hint: '성격, 습관, 과거' },
-    place:  { name: '장소',      color: '#5b9cf5', hint: '모습, 소리, 냄새' },
-    idea:   { name: '개념',      color: '#ea8fb4', hint: '이 세계에만 있는 것' },
-  },
 };

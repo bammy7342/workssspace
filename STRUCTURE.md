@@ -63,6 +63,7 @@ core/                 메인. 공간의 내부는 모름
 spaces/
   _template/          맞춤 공간을 만들 때 복사하는 빈 틀
   writing/            ex 글쓰기툴 (바퀴의 첫 카드)
+  world/              ex 세계관 (두 번째 카드)
   _basic/             아직 안 만든 ideapage가 같이 쓰는 빈 화면
   <id>/               맞춤 공간 (안쪽 구조는 자유)
 assets/fonts, assets/scenes, assets/covers
@@ -104,6 +105,7 @@ await ctx.store.get(key, def) / set(key, val) / del(key) / keys()
 await ctx.memos.list() / add({ title, text })     이 페이지의 메모
 await ctx.memos.list({ all: true })                앱의 모든 메모
 ctx.memos.open(id)  ctx.memos.onChange(fn)
+await ctx.borrow(종류)                             다른 공간이 빌려주는 것 (registry의 share). 없으면 null
 ctx.h(...)  ctx.toast(글, 버튼, 함수)  ctx.fonts  ctx.fontsCss
 await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확인)
 ```
@@ -116,12 +118,34 @@ React 공간은 `mount`에서 `createRoot(root).render(...)`, `unmount`에서 �
 `registry.js`의 `app: { bg, ink }`가 있는 공간은 위쪽 버튼 두 개(뒤로가기, 컨트롤)가 그 앱의 색으로 작게, 늘 보임.
 
 - 첫 화면 `list.js`: 짧은 글 / 긴 글 / 정리하는 글 카테고리
-- 글 쓰는 화면 `studio.js`. 긴 글은 세 칸: 왼쪽 세계·챕터·찾기·내보내기·글 정보 / 가운데 탭(챕터, 세계 항목, 관계도) / 오른쪽 첨삭·메모·지난 버전·AI(자리만)
+- 글 쓰는 화면 `studio.js`. 긴 글은 세 칸: 왼쪽 세계·챕터·찾기·내보내기·글 정보 / 가운데 탭 두 줄(위는 챕터, 아래는 세계 항목·3D·관계도. 아랫줄은 숨길 수 있음) / 오른쪽 첨삭·메모·지난 버전·AI(자리만)
 - 짧은 글과 정리하는 글은 같은 화면에서 왼쪽만 없는 두 칸(`.w-two`). 내보내기와 글 정보는 오른쪽 위 버튼
-- 같이 쓰는 것: `config.js` 바꿀 값(하루 목표, 글 종류, 틀, 세계 종류와 색, 켜지는 화면 시간) / `ui.js` 그림·작은 창·알림 / `body.js` 본문 쓰는 칸 / `graph.js` 관계도 / `panels.js` 메모·지난 버전·내보내기·글 정보 칸 / `saver.js` 자동 저장 / `data.js` 저장소 / `text.js` 글 내용(저장할 때 정해 둔 태그만 남김) / `export.js` 파일 만들기 / `style.css` 색은 맨 위 변수
+- 같이 쓰는 것: `config.js` 바꿀 값(하루 목표, 글 종류, 틀, 켜지는 화면 시간) / `ui.js` 그림·작은 창·알림 / `body.js` 본문 쓰는 칸 / `graph.js` 관계도 / `panels.js` 메모·지난 버전·내보내기·글 정보 칸 / `saver.js` 자동 저장 / `data.js` 저장소 / `text.js` 글 내용(저장할 때 정해 둔 태그만 남김) / `export.js` 파일 만들기 / `style.css` 색은 맨 위 변수
 - 주소: `#/s/ideacard-1` = 첫 화면, `#/s/ideacard-1/<글 id>` = 글 쓰기
-- 저장 `ws:ideacard-1:` `list`(글 목록), `doc:<글 id>`(챕터와 첨삭), `world:<글 id>`(세계 항목과 관계), `ui:<글 id>`(열어 둔 탭, 칸 너비), `old:<글 id>`(지난 버전 20개), `folders`, `goal`, `days`(날마다 쓴 글자)
+- 저장 `ws:ideacard-1:` `list`(글 목록), `doc:<글 id>`(챕터와 첨삭), `ui:<글 id>`(열어 둔 탭, 칸 너비), `old:<글 id>`(지난 버전 20개), `folders`, `goal`, `days`(날마다 쓴 글자)
 - 첨삭은 본문에 `<a href="#n-첨삭id">` 밑줄로 남고, 의견은 챕터의 `notes`에. 내보낼 때는 빠짐
+
+### 세계관 (`spaces/world/`, id는 `ideacard-2`)
+
+돌려 보는 3D 마인드맵인데 보이는 모습은 수채화 그림책. 홈페이지 테마와 상관없는 독립된 앱.
+
+- 첫 화면 `list.js`: 파일 목록 + 새 파일 만들기 → 모양 고르기(지금은 행성, 지구, 뇌). **구조는 모두 같고 모양과 부르는 이름만 다름**
+- 세계 화면 `map.js`: 가운데 물체에서 생각이 가지로 이어짐. 물체를 누르면 그 자리에 첫 가지, 생각을 누르면 다가가고 나머지는 흐려짐, 오른쪽에 메모 칸
+- `scene.js` 3D(카메라, 누르기, 끌기, 선) / `shapes.js` 가운데 물체와 수채화 칠하기 / `land.js` 지형 고르기 창 / `earth.js` 지구의 간단한 대륙 지도 / `paint.js` 생각마다 얹는 그림(숲, 성, 등대 …)을 2D로 그림 / `ui.js` 작은 창 / `place.js` 자리 계산 / `doc.js` 열어 둔 세계 / `share.js` 글쓰기툴에 빌려주는 것 / `data.js` 저장 / `lib/` three.js 0.170 (MIT)
+- 잇기·끊기: 생각에 커서를 올리면 나오는 버튼을 끌거나 메모 칸에서. `doc.js`의 `move`가 부모를 바꿈. 끊으면 `loose`(가지 없이 따로 떠 있음, 부모는 가운데 물체로 저장)
+- **모양 추가:** `config.js`의 `shapes`에 한 줄 + `shapes.js`의 `SHAPES`에 같은 이름의 함수 하나. 그림 추가: `config.js`의 `marks` + `paint.js`의 `MARKS`
+- **행성 지형:** 새 행성을 만들 때 바다와 땅, 숲, 산지, 사막, 얼음의 양을 고르고(남는 땅은 평야) 자리는 랜덤(`seed`). 파일 목록의 `land`에 저장하고 **시작한 뒤에는 못 바꿈**. `land`가 없는 옛 행성은 처음 모양 그대로이고 한 번만 고를 수 있음. 이름·단계·처음 값은 `config.js`의 `land`, 넓이 기준은 `shapes.js`의 `AMOUNT`, 칠하는 법은 `LAND`
+- 저장 `ws:ideacard-2:` `list`(파일 목록), `old:<파일 id>`(지난 버전 20개), `doc:<파일 id>`(생각들과 따로 이은 선. 자리는 부모에서 떨어진 거리라 부모를 옮기면 같이 움직임)
+
+
+**글쓰기툴과 ex 세계관 잇기.** 세계관 내용은 **ex 세계관 파일 한곳에만** 저장. 글은 파일 id만 가짐(글 목록의 `worlds`, 여러 개 가능)
+
+- 공간끼리는 여전히 서로 import하지 않음. `registry.js`의 `share`(`world/share.js`)를 메인이 `await ctx.borrow('world')`로 빌려줌. 다른 공간끼리 이을 때도 같은 방법
+- `world/doc.js`의 `openDoc` = 열어 둔 세계 하나. 3D 화면과 글쓰기툴이 같은 것을 고치고 `on`으로 서로 알림. 저장, 지난 버전, 지우기·되돌리기도 여기
+- 세 가지 글 모두 위쪽 줄의 세계관 버튼으로 원고 ↔ 3D. 긴 글은 왼쪽에 목록과 관계도도 나옴. 연결을 끊거나 글을 지워도 세계관은 남음
+- **소설 매니지먼트**(파일의 `novel`): 켜면 세계 배경·스토리·인물·장소·개념 분류가 나옴. 긴 글에서 만들면 켜짐, 나머지는 꺼짐. 꺼도 붙인 분류는 남음. 분류 이름과 색은 `world/config.js`의 `kinds` 한곳
+- 예전 긴 글의 세계(`world:<글 id>`)는 글쓰기툴을 열 때 행성 파일 `from-<글 id>`로 한 번만 옮김. 원본은 `moved` 표시를 붙여 사본으로 남김
+- 저장 버튼(`Ctrl+S`): 바로 저장 + 지난 버전 남기기. 자동 저장은 그대로
 
 ## 5. 메모와 포스트잇
 

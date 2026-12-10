@@ -26,6 +26,8 @@ const PATHS = {
   trash:  '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7"/>',
   big:    '<path d="M14 4.500h5.500V10M19.500 4.500 13 11M10 19.500H4.500V14M4.500 19.500 11 13"/>',
   photo:  '<rect x="4" y="5" width="16" height="14" rx="1.500"/><path d="M4.500 17l5-5 4 4 2.500-2.500 3.500 3.500"/><circle cx="15" cy="9" r="1.300"/>',
+  save:   '<path d="M5 4.500h11l3 3v12H5z"/><path d="M8.500 4.500v5h6v-5M8 19.500v-6h8v6"/>',
+  planet: '<circle cx="12" cy="12" r="5.500"/><path d="M7.200 14.800C4 17 2.600 18.800 3.300 19.600c1 1.100 6-1.700 10.700-6.200s7.600-8.600 6.700-9.500c-.8-.8-3 .6-5.400 2.900"/>',
   enter:  '<path d="M6 5v8h12M14 9l4 4-4 4"/>',
 };
 
@@ -44,6 +46,18 @@ export function createUI(ctx, root) {
       const form = h('form', {}, ...fill(() => dlg.close()));
       form.addEventListener('submit', e => { e.preventDefault(); result = read(); if (result !== null) dlg.close(); });
       dlg.append(form);
+      dlg.addEventListener('pointerdown', e => { if (e.target === dlg) dlg.close(); });
+      dlg.addEventListener('close', () => { dlg.remove(); done(result); });
+      layer.append(dlg);
+      dlg.showModal();
+    });
+  }
+  // 여러 개 중에 고르는 창. fill(끝내기) → 안에 넣을 것들. 그냥 닫으면 null
+  function choose(cls, label, fill) {
+    return new Promise(done => {
+      let result = null;
+      const dlg = h('dialog.w-dialog' + cls, { 'aria-label': label });
+      dlg.append(...fill(v => { result = v; dlg.close(); }));
       dlg.addEventListener('pointerdown', e => { if (e.target === dlg) dlg.close(); });
       dlg.addEventListener('close', () => { dlg.remove(); done(result); });
       layer.append(dlg);
@@ -69,7 +83,7 @@ export function createUI(ctx, root) {
     layer.append(el);
     setTimeout(() => el.remove(), 5000);
   }
-  return { ic, tool, ask, sure, toast, layer };
+  return { ic, tool, ask, choose, sure, toast, layer };
 }
 
 // 위쪽 줄. 왼쪽은 뒤로가기와 컨트롤 버튼이 나오는 자리라 비워 둠

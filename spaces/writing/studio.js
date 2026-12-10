@@ -1,4 +1,5 @@
 // 글 쓰는 화면. 긴 글 = 왼쪽(세계·챕터·찾기) + 가운데 원고 탭 + 오른쪽(첨삭·메모·지난 버전·AI). 짧은 글과 정리하는 글은 왼쪽 없이 두 칸
+// 세계관 내용은 ex 세계관 파일에만 있고, 여기서는 app.worlds(ctx.borrow)로 같은 파일을 열어 보고 고침
 import { config } from './config.js';
 import { count, toText } from './text.js';
 import { newPart, uid, nameOf, num, when } from './data.js';
@@ -10,24 +11,46 @@ import { memoView, oldView, outView, infoView, goalButton, removePiece, fontOf, 
 
 const WIDE = { three: 1000, two: 700 };      // 앱 화면이 이보다 좁으면 처음에 오른쪽 칸을 접어 둠(px)
 
+// 탭 한 줄. 많아서 넘치면 끌거나 휠로 옆으로 넘김. 끌고 난 뒤에는 탭이 눌리지 않게
+function tabRow(h, name) {
+  const row = h('div.w-tabs', { role: 'tablist', 'aria-label': name });
+  let pull = null;
+  row.addEventListener('pointerdown', e => { pull = e.button ? null : { x: e.clientX, from: row.scrollLeft, moved: false }; });
+  row.addEventListener('pointermove', e => {
+    if (!pull || !(e.buttons & 1)) return;
+    const dx = e.clientX - pull.x;
+    if (!pull.moved && Math.abs(dx) < 5) return;
+    if (!pull.moved) { pull.moved = true; row.setPointerCapture(e.pointerId); row.classList.add('w-pull'); }
+    row.scrollLeft = pull.from - dx;
+  });
+  for (const end of ['pointerup', 'pointercancel']) row.addEventListener(end, () => row.classList.remove('w-pull'));
+  row.addEventListener('click', e => { if (pull?.moved) { e.stopPropagation(); e.preventDefault(); } pull = null; }, true);
+  row.addEventListener('wheel', e => { if (!e.deltaX) { e.preventDefault(); row.scrollLeft += e.deltaY; } }, { passive: false });
+  return row;
+}
+
 export async function renderStudio(root, app, data, piece, reopen) {
   const { h, ic, tool } = app;
   const { id, type } = piece;
-  const K = config.kinds;
+  const lib = app.worlds, K = lib?.kinds ?? {};
   const long = type === 'long';
-  const parts = await data.doc(id), world = await data.world(id);
+  const parts = await data.doc(id);
+  const worlds = lib ? (await Promise.all((piece.worlds ?? []).map(lib.open))).filter(Boolean) : [];      // 이어 둔 세계관. 지워진 파일은 빠짐
   let title = piece.title;
   // 글이 지워져 밑줄이 없어진 첨삭은 열 때 정리
   const alive = p => (p.notes ?? []).filter(n => p.html.includes(`"#n-${n.id}"`));
   parts.forEach(p => { p.notes = alive(p); });
   const now = () => ({ title, type, parts });
 
-  // 화면 상태. tabs의 'p:'는 챕터, 'i:'는 세계 항목, 'graph'는 큰 관계도
+  // 화면 상태. tabs의 'p:'는 챕터, 'i:'는 세계 항목, 'w:'는 3D 세계관, 'graph'는 큰 관계도. world = 왼쪽에서 보는 세계관
   const ui = { tabs: ['p:' + parts[0].id], active: 'p:' + parts[0].id, side: 'world', left: true, right: root.clientWidth >= (long ? WIDE.three : WIDE.two), tool: 'note', lw: 260, rw: 290, shut: [], ...await data.ui(id, {}) };
   const saveUi = () => data.setUi(id, ui);
   const partOf = key => parts.find(p => 'p:' + p.id === key);
-  const itemOf = key => world.items.find(i => 'i:' + i.id === key);
-  const real = key => key === 'graph' || partOf(key) || itemOf(key);
+  const worldNow = () => worlds.find(w => w.file.id === ui.world) ?? worlds[0] ?? null;
+  const worldOf = key => worlds.find(w => 'w:' + w.file.id === key);
+  const ownerOf = i => worlds.find(w => w.node(i.id) === i);
+  const itemOf = key => key?.startsWith('i:') ? worlds.map(w => w.node(key.slice(2))).find(Boolean) : undefined;
+  const real = key => key === 'graph' ? worldNow()?.file.novel : partOf(key) || itemOf(key) || worldOf(key);
   const tidy = () => {
     ui.tabs = ui.tabs.filter(real);
     if (!real(ui.active) || !ui.tabs.includes(ui.active)) ui.active = ui.tabs.at(-1) ?? null;
@@ -39,12 +62,16 @@ export async function renderStudio(root, app, data, piece, reopen) {
   const state = h('span', { role: 'status' }), chars = h('span'), place = h('span'), notesNum = h('button.w-stat', { onclick: () => openTool('note') });
   const goal = await goalButton(app, data);
   const saver = await createSaver(data, piece, now, { onState: t => { state.textContent = t; }, onToday: goal.set });
-  let worldTimer = 0;
-  const flushWorld = async () => { if (!worldTimer) return; clearTimeout(worldTimer); worldTimer = 0; await data.saveWorld(id, world); };
-  const touchWorld = () => { saver.mark(); clearTimeout(worldTimer); worldTimer = setTimeout(flushWorld, 400); };
-  addEventListener('pagehide', flushWorld);
+  const flushWorld = () => Promise.all(worlds.map(w => w.flush()));
+  const touchWorld = w => { saver.mark(); w.touch('studio'); };
+  // 3D에서 고치면 탭과 왼쪽 목록도 같이
+  const listen = w => w.on(from => { if (from === 'studio') return; saver.mark(); tidy(); drawTabs(); drawStrip(); drawSide(); });
+  worlds.forEach(listen);
 
-  const tabs = h('div.w-tabs', { role: 'tablist' }), main = h('div.w-main'), side = h('aside.w-side'), right = h('aside.w-right-side');
+  // 탭 두 줄: 위는 원고(챕터), 아래는 나머지(세계 항목, 3D, 관계도). 아래 줄은 숨길 수 있음(ui.shutTabs)
+  const tabs = tabRow(h, '원고'), tabs2 = tabRow(h, '세계'), tabToggle = h('button.w-textbtn.w-tabtoggle', { onclick: () => { ui.shutTabs = !ui.shutTabs; saveUi(); drawTabs(); } });
+  const main = h('div.w-main'), side = h('aside.w-side'), right = h('aside.w-right-side');
+
   let body = null, page = null, notesBox = null, big = null, small = null;
   const cards = new Map();       // 첨삭 id → 화면에 있는 칸
 
@@ -53,47 +80,113 @@ export async function renderStudio(root, app, data, piece, reopen) {
     if (key === 'graph') return '관계도';
     const p = partOf(key);
     if (p) return `${numOf(parts.indexOf(p))} ${partName(p, parts.indexOf(p))}`;
-    return itemOf(key).name || '이름 없음';
+    return worldOf(key)?.title() ?? (itemOf(key).name.trim() || '이름 없음');
   };
-  const dot = kind => { const d = K[kind].color ? h('i.w-dot') : ic(K[kind].icon); if (K[kind].color) d.style.background = K[kind].color; return d; };
-  const iconOf = key => key === 'graph' ? ic('world') : partOf(key) ? ic('pen') : dot(itemOf(key).kind);
+  const dot = kind => { const k = K[kind], d = !k || k.color ? h('i.w-dot') : ic(k.icon); if (k?.color) d.style.background = k.color; return d; };
+  const iconOf = key => key === 'graph' ? ic('world') : worldOf(key) ? ic('planet') : partOf(key) ? ic('pen') : dot(itemOf(key).kind);
+  const isPart = key => key.startsWith('p:');
   function drawTabs() {
-    tabs.replaceChildren(...ui.tabs.map(key => {
+    const rest = ui.tabs.filter(key => !isPart(key)), off = !!ui.shutTabs;
+    fillRow(tabs, ui.tabs.filter(isPart));
+    tabs2.hidden = off || !rest.length;
+    fillRow(tabs2, rest);
+    tabToggle.hidden = !rest.length;
+    tabToggle.title = off ? '아래 탭 줄 보이기' : '아래 탭 줄 숨기기';
+    tabToggle.setAttribute('aria-expanded', String(!off));
+    tabToggle.classList.toggle('w-here', off && !!ui.active && !isPart(ui.active));      // 숨긴 줄의 탭을 보고 있음
+    tabToggle.replaceChildren(ic(off ? 'down' : 'up'), h('span', { text: `세계 ${rest.length}` }));
+  }
+  function fillRow(box, keys) {
+    box.replaceChildren(...keys.map(key => {
       const t = h('div.w-tab', { 'aria-selected': String(key === ui.active) },
         h('button.w-tabname', { role: 'tab', onclick: () => open(key) }, iconOf(key), h('span', { text: nameOfKey(key) })),
         tool('close', `${nameOfKey(key)} 탭 닫기`, () => shut(key)));
       t.addEventListener('auxclick', e => { if (e.button === 1) shut(key); });      // 가운데 버튼 = 닫기
       return t;
     }));
-    tabs.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    box.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
   function open(key, then) {
     if (!ui.tabs.includes(key)) ui.tabs.splice(ui.tabs.indexOf(ui.active) + 1, 0, key);
     ui.active = key;
+    if (worldOf(key) && worldOf(key) !== worldNow()) { ui.world = worldOf(key).file.id; small?.refit(); }
     saveUi(); drawTabs(); drawMain(); drawSide(); drawStatus();
     then?.();
   }
   function shut(key) {
-    const i = ui.tabs.indexOf(key);
+    const same = ui.tabs.filter(k => isPart(k) === isPart(key)), i = same.indexOf(key);
     ui.tabs = ui.tabs.filter(k => k !== key);
-    if (ui.active === key) ui.active = ui.tabs[i] ?? ui.tabs[i - 1] ?? null;
+    if (ui.active === key) ui.active = same[i + 1] ?? same[i - 1] ?? ui.tabs.at(-1) ?? null;      // 같은 줄의 옆 탭으로
     saveUi(); drawTabs(); drawMain(); drawSide(); drawStatus();
   }
   const refresh = () => { tidy(); saveUi(); drawTabs(); drawMain(); drawSide(); drawStatus(); if (ui.tool === 'note') drawRight(); };
 
   // ── 가운데 ──
   function drawMain() {
-    body?.destroy(); big?.destroy();
-    body = big = page = notesBox = null; cards.clear();
     const key = ui.active;
+    worldButton.setAttribute('aria-pressed', String(!!worldOf(key)));
+    if (view3d && view3d.key === key) return;      // 열려 있는 3D는 다시 켜지 않음
+    body?.destroy(); big?.destroy(); close3d();
+    body = big = page = notesBox = null; cards.clear();
     if (!key) {
       main.replaceChildren(h('div.w-blank', {}, ic('pen'), h('p', { text: '왼쪽에서 챕터나 세계 항목을 누르면 여기에 열려요' }),
         h('button.w-btn', { text: '첫 챕터 열기', onclick: () => open('p:' + parts[0].id) })));
     } else if (key === 'graph') {
       big = makeGraph();
       main.replaceChildren(big.el);
-    } else if (partOf(key)) drawPart(partOf(key));
+    } else if (worldOf(key)) open3d(key);
+    else if (partOf(key)) drawPart(partOf(key));
     else drawItem(itemOf(key));
+  }
+
+  // ── 세계관 3D. 세 가지 글이 모두 같이 씀. 이어진 세계 이름은 긴 글이면 왼쪽 칸에, 왼쪽이 없는 글이면 3D 위의 줄(strip)에 ──
+  let view3d = null;      // { key, off }
+  const strip = h('div.w-worldbar');
+  function drawStrip() {
+    const w = worldOf(ui.active);
+    if (!w || long) return;
+    strip.replaceChildren(
+      h('button.w-textbtn', { onclick: () => open('p:' + parts[0].id) }, ic('prev'), h('span', { text: '원고로' })),
+      ...worlds.map(x => chip(app, x.title(), x === w, () => open('w:' + x.file.id))),
+      tool('plus', '세계관 더 잇기', joinWorld), h('i.w-push'),
+      h('button.w-textbtn', { title: '세계관은 ex 세계관에 그대로 남아요', onclick: () => cutWorld(w), text: '연결 끊기' }));
+  }
+  function open3d(key) {
+    const w = worldOf(key), box = h('div.w-space3d'), my = view3d = { key, off: null };
+    main.replaceChildren(...(long ? [box] : [strip, box]));
+    drawStrip();
+    lib.mount(box, w).then(off => { if (view3d === my) my.off = off; else off(); }, e => { console.error(e); box.replaceChildren(h('p.w-empty', { text: '3D를 열지 못했어요. 탭을 닫고 다시 열어 주세요.' })); });
+  }
+  function close3d() { const v = view3d; view3d = null; v?.off?.(); }
+  // 새로 만들거나 이미 있는 파일을 골라서 잇기
+  async function joinWorld() {
+    const files = (await lib.list()).filter(f => !worlds.some(w => w.file.id === f.id));
+    const shot = (shape, land) => { const i = h('i.w-shot'); lib.portrait(shape, land).then(src => { i.style.backgroundImage = `url(${src})`; }, () => {}); return i; };
+    const got = await app.choose('.w-join', '세계관 잇기', end => [h('b', { text: '세계관 잇기' }), h('p', { text: '새로 만들거나, ex 세계관에 있는 파일을 골라 주세요. 어느 쪽에서 고쳐도 같이 바뀌어요.' }),
+      h('div.w-shapes', {}, ...lib.shapes.map(s => h('button.w-shape', { onclick: () => end({ shape: s.id }) }, shot(s.id), h('b', { text: `새 ${s.name}` }), h('small', { text: s.note })))),
+      ...(files.length ? [h('h3', { text: '이미 있는 파일' }), h('div.w-joinlist', {}, ...files.map(f => h('button.w-item', { onclick: () => end({ id: f.id }) }, shot(f.shape, f.land), h('span', { text: f.title }), h('small', { text: `생각 ${f.count}개 · ${when(f.at)}` }))))] : [])]);
+    if (!got || !main.isConnected) return;
+    const land = lib.shapes.find(s => s.id === got.shape)?.land ? await lib.pickLand(app.layer, got.shape) : undefined;
+    if (land === null || !main.isConnected) return;
+    if (got.id) await lib.tie(got.id);
+    const file = got.id ?? (await lib.create({ shape: got.shape, name: worlds.length ? '' : title.trim(), novel: long, land })).id;
+    const w = await lib.open(file);
+    if (!w || !main.isConnected) return;
+    worlds.push(w); listen(w);
+    saver.mark();
+    await setWorlds([...(piece.worlds ?? []), file]);
+    open('w:' + file);
+  }
+  const setWorlds = async ids => { piece.worlds = ids; await data.patch(id, { worlds: ids }); };
+  async function cutWorld(w) {
+    if (!await app.sure(`'${w.title()}' 연결을 끊을까요?`, '세계관은 지워지지 않고 ex 세계관에 그대로 남아요.', '끊기')) return;
+    close3d();
+    worlds.splice(worlds.indexOf(w), 1);
+    await w.close();
+    await setWorlds((piece.worlds ?? []).filter(x => x !== w.file.id));
+    if (!long) { ui.active = 'p:' + parts[0].id; ui.tabs = [ui.active]; }
+    small?.refit();
+    refresh();
   }
 
   const font = () => main.style.setProperty('--w-font', fontOf(app, piece).css);
@@ -200,59 +293,71 @@ export async function renderStudio(root, app, data, piece, reopen) {
     redoCard(p, n, true).querySelector('textarea').focus({ preventScroll: true });
   }
 
-  // ── 세계 ──
-  const byKind = k => world.items.filter(i => i.kind === k);
+  // ── 세계. 왼쪽에서 고른 세계관(worldNow) 하나를 목록과 관계도로 ──
   function addItem(kind) {
-    const i = { id: uid(), kind, name: '', text: '', ...freeSpot(world.items) };
-    world.items.push(i);
-    touchWorld();
+    const w = worldNow(), i = w.add({ kind }, 'studio');
+    saver.mark();
     open('i:' + i.id, () => main.querySelector('.w-parttitle').focus());
   }
   async function dropItem(i) {
-    if ((i.name || i.text) && !await app.sure(`'${i.name || '이름 없음'}' 항목을 지울까요?`, '이어진 관계도 같이 지워져요.')) return;
-    const links = world.links.filter(l => l.a === i.id || l.b === i.id);
-    world.items = world.items.filter(x => x !== i);
-    world.links = world.links.filter(l => !links.includes(l));
-    touchWorld(); refresh();
-    app.toast('지웠어요', '되돌리기', () => { world.items.push(i); world.links.push(...links); touchWorld(); if (main.isConnected) open('i:' + i.id); else flushWorld(); });
+    const w = ownerOf(i), under = w.below(i).length - 1;
+    if ((i.name || i.text || under) && !await app.sure(`'${i.name || '이름 없음'}' 항목을 지울까요?`, under ? `아래에 이어진 ${under}개와 관계도 같이 지워져요.` : '이어진 관계도 같이 지워져요.')) return;
+    const undo = w.drop(i, 'studio');
+    saver.mark(); refresh();
+    app.toast('지웠어요', '되돌리기', () => { if (undo() && main.isConnected) open('i:' + i.id); });
   }
   const linkText = async (a, b) => {
-    const name = x => world.items.find(i => i.id === x)?.name || '이름 없음';
+    const w = worlds.find(x => x.node(a)), name = x => w.node(x)?.name || '이름 없음';
     const label = await app.ask(`${name(a)}와(과) ${name(b)}의 관계`, { hint: '예: 친구, 아버지, 협연', ok: '잇기', max: 20 });
-    if (label === null) return;
-    const old = world.links.find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
-    if (old) old.label = label; else world.links.push({ id: uid(), a, b, label });
-    touchWorld(); drawGraphs(); if (itemOf(ui.active)) drawMain();
+    if (label === null || w.closed || !w.node(a) || !w.node(b)) return;
+    const old = w.doc.links.find(l => (l.a === a && l.b === b) || (l.a === b && l.b === a));
+    if (old) old.label = label; else w.doc.links.push({ id: uid(), a, b, label });
+    touchWorld(w); drawGraphs(); if (itemOf(ui.active)) drawMain();
   };
-  const makeGraph = () => createGraph(app, world, { onOpen: x => open('i:' + x), onMove: () => { touchWorld(); drawGraphs(); }, onLink: linkText });
+  // 관계도가 보는 것. 3D에서 만들어 아직 자리가 없는 점은 빈 곳에 놓음
+  const flat = {
+    get items() {
+      const all = worldNow()?.items() ?? [];
+      for (const n of all) if (K[n.kind]?.color && n.x == null) Object.assign(n, freeSpot(all));
+      return all;
+    },
+    get links() { return worldNow()?.doc.links ?? []; },
+  };
+  const makeGraph = () => createGraph(app, flat, K, { onOpen: x => open('i:' + x), onMove: () => { touchWorld(worldNow()); drawGraphs(); }, onLink: linkText });
   const drawGraphs = () => { small?.draw(); big?.draw(); };
+  const setNovel = async on => { await worldNow().set({ novel: on }, 'studio-novel'); drawMain(); };
 
   function drawItem(i) {
-    const head = h('input.w-parttitle', { placeholder: `${K[i.kind].name} 이름`, 'aria-label': '이름', maxlength: 60, spellcheck: 'false' });
+    const w = ownerOf(i), novel = w.file.novel, kind = novel ? K[i.kind] : null;
+    const head = h('input.w-parttitle', { placeholder: `${kind?.name ?? '생각'} 이름`, 'aria-label': '이름', maxlength: 60, spellcheck: 'false' });
     head.value = i.name;
-    const text = h('textarea.w-itemtext', { placeholder: K[i.kind].hint, 'aria-label': '설명', spellcheck: 'false' });
+    const text = h('textarea.w-itemtext', { placeholder: kind?.hint ?? '떠오르는 대로 적어 두세요', 'aria-label': '설명', spellcheck: 'false' });
     text.value = i.text;
-    head.addEventListener('input', () => { i.name = head.value; touchWorld(); drawTabs(); drawSide(); });
+    head.addEventListener('input', () => { i.name = head.value; delete i.fresh; touchWorld(w); drawTabs(); drawSide(); });
     head.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); text.focus(); } });
-    text.addEventListener('input', () => { i.text = text.value; touchWorld(); });
+    text.addEventListener('input', () => { i.text = text.value; delete i.fresh; touchWorld(w); });
     const group = (name, ...kids) => h('section.w-group', {}, h('h3', { text: name }), ...kids);
     const extra = [];
-    if (K[i.kind].color) {
-      const links = world.links.filter(l => l.a === i.id || l.b === i.id);
-      const others = world.items.filter(x => x !== i && K[x.kind].color && !links.some(l => l.a === x.id || l.b === x.id));
+    // 3D에서 이어진 위와 아래
+    const near = [i.parent !== 'root' ? w.node(i.parent) : null, ...w.kids(i.id)].filter(Boolean);
+    if (near.length) extra.push(group('3D에서 이어진 것', h('div.w-chips', {}, ...near.map(x => h('button.w-chip', { text: x.name.trim() || '이름 없음', onclick: () => open('i:' + x.id) })))));
+    const links = w.doc.links.filter(l => l.a === i.id || l.b === i.id);
+    if (kind?.color || links.length) {
+      const others = w.items().filter(x => x !== i && K[x.kind]?.color && !links.some(l => l.a === x.id || l.b === x.id));
       const pick = h('select.w-input', { 'aria-label': '이을 항목' }, h('option', { value: '', text: others.length ? '+ 관계 잇기' : '이을 항목이 없어요' }), ...others.map(x => h('option', { value: x.id, text: x.name || '이름 없음' })));
       pick.addEventListener('change', () => { const to = pick.value; pick.value = ''; if (to) linkText(i.id, to); });
       extra.push(group('관계', ...links.map(l => {
-        const o = world.items.find(x => x.id === (l.a === i.id ? l.b : l.a));
+        const o = w.node(l.a === i.id ? l.b : l.a);
         return h('div.w-relation', {}, h('button.w-textbtn', { onclick: () => open('i:' + o.id) }, dot(o.kind), h('span', { text: o.name || '이름 없음' })),
-          h('button.w-link', { text: l.label, title: '눌러서 바꾸기', onclick: () => linkText(i.id, o.id) }),
-          tool('close', '관계 끊기', () => { world.links = world.links.filter(x => x !== l); touchWorld(); drawGraphs(); drawMain(); }));
+          h('button.w-link', { text: l.label || '관계 적기', title: '눌러서 바꾸기', onclick: () => linkText(i.id, o.id) }),
+          tool('close', '관계 끊기', () => { w.doc.links = w.doc.links.filter(x => x !== l); touchWorld(w); drawGraphs(); drawMain(); }));
       }), pick));
     }
     const seen = i.name.trim() ? parts.filter(p => toText(p.html).includes(i.name.trim())) : [];
     if (seen.length) extra.push(group('나오는 챕터', h('div.w-chips', {}, ...seen.map(p => h('button.w-chip', { text: nameOfKey('p:' + p.id), onclick: () => open('p:' + p.id, () => body.find(i.name.trim())) })))));
     main.replaceChildren(h('div.w-pagescroll', {}, h('article.w-page.w-itempage', {},
-      h('div.w-chips', {}, ...Object.entries(K).map(([k, v]) => chip(app, v.name, i.kind === k, () => { i.kind = k; touchWorld(); refresh(); })),
+      h('div.w-chips', {}, ...(novel ? Object.entries(K) : []).map(([k, v]) => chip(app, v.name, i.kind === k, () => { w.setKind(i, k, 'studio'); saver.mark(); refresh(); })),
+        h('button.w-textbtn.w-see', { title: '3D 세계관에서 이 생각으로 가기', onclick: () => { w.here = i.id; open('w:' + w.file.id); } }, ic('planet'), h('span', { text: '3D에서 보기' })),
         h('button.w-link.w-danger', { text: '지우기', onclick: () => dropItem(i) })),
       head, text, ...extra)));
   }
@@ -273,11 +378,24 @@ export async function renderStudio(root, app, data, piece, reopen) {
     h('button.w-item', { onclick: () => open(key) }, icon, h('span', { text: name }), note ? h('small', { text: note }) : null), ...tools);
 
   function sideWorld() {
+    const w = worldNow();
+    if (!lib) return [h('p.w-empty', { text: '세계관을 열 수 없어요' })];
+    if (!w) return [h('div.w-ai', {}, ic('planet'), h('p', { text: '아직 이어 둔 세계관이 없어요. 새로 만들거나 ex 세계관에 있는 파일을 이어 보세요.' }), h('button.w-btn.main', { text: '세계관 잇기', onclick: joinWorld }))];
+    // 이어진 세계들. 누르면 가운데에 3D가 열리고, 아래 목록과 관계도도 그 세계 것으로
+    const mark = (x, el) => { el.classList.toggle('w-now', x === w); return el; };
+    const head = [h('div.w-folds.w-worlds', {}, fold('worlds', '이어진 세계', worlds.length, joinWorld, worlds.map(x =>
+      mark(x, row('w:' + x.file.id, ic('planet'), x.title(), `생각 ${x.items().length}개`, tool('close', '연결 끊기 (세계관은 ex 세계관에 남아요)', () => cutWorld(x))))))),
+      h('button.w-switch', { 'aria-pressed': String(!!w.file.novel), title: '세계 배경, 스토리, 인물, 장소, 개념으로 나눠서 보기', onclick: () => setNovel(!w.file.novel) }, h('i'), h('span', { text: '소설 매니지먼트' }))];
+    // 다른 생각 아래에 이어진 것은 위의 이름을 옆에 적음
+    const rows = all => all.map(i => row('i:' + i.id, dot(w.file.novel ? i.kind : null), i.name.trim() || '이름 없음', i.parent === 'root' ? null : w.node(i.parent)?.name));
+    const all = w.items();
+    if (!w.file.novel) return [...head, h('div.w-folds', {}, fold('all', '생각', all.length, () => addItem(null), rows(all)))];
     if (!small) small = makeGraph();
     small.draw();
-    return [h('div.w-smallgraph', {}, small.el, tool('big', '관계도 크게 보기', () => open('graph'))),
-      h('div.w-folds', {}, ...Object.entries(K).map(([k, v]) => fold(k, v.name, byKind(k).length, () => addItem(k),
-        byKind(k).map(i => row('i:' + i.id, dot(k), i.name || '이름 없음')))))];
+    const rest = all.filter(i => !K[i.kind]);
+    return [...head, h('div.w-smallgraph', {}, small.el, tool('big', '관계도 크게 보기', () => open('graph'))),
+      h('div.w-folds', {}, ...Object.entries(K).map(([k, v]) => { const mine = all.filter(i => i.kind === k); return fold(k, v.name, mine.length, () => addItem(k), rows(mine)); }),
+        rest.length ? fold('rest', '분류 안 함', rest.length, null, rows(rest)) : null)];
   }
   async function sideFiles() {
     const others = (await data.list()).filter(p => p.id !== id && p.type === type);
@@ -305,7 +423,7 @@ export async function renderStudio(root, app, data, piece, reopen) {
         return res;
       };
       const found = [...parts.map(p => ['p:' + p.id, bits(toText(p.html).replace(/\n/g, ' '), 'p:' + p.id)]),
-        ...world.items.map(i => ['i:' + i.id, bits(`${i.name} ${i.text}`.replace(/\n/g, ' '), 'i:' + i.id)])].filter(([, r]) => r.length);
+        ...worlds.flatMap(w => w.items()).map(i => ['i:' + i.id, bits(`${i.name} ${i.text}`.replace(/\n/g, ' '), 'i:' + i.id)])].filter(([, r]) => r.length);
       out.replaceChildren(...found.map(([key, r]) => h('section.w-fold-box', {}, h('div.w-foldhead', {}, h('button', { onclick: () => open(key) }, iconOf(key), h('span', { text: nameOfKey(key) }), h('small', { text: r.length }))), ...r)),
         ...(found.length ? [] : [h('p.w-empty', { text: '찾는 말이 없어요' })]));
     };
@@ -323,8 +441,8 @@ export async function renderStudio(root, app, data, piece, reopen) {
   function infoDoes(redraw) {
     return {
       setType: async k => {
-        if (long && (parts.length > 1 || world.items.length)) {
-          const ok = await app.sure('챕터를 하나로 이을까요?', '챕터 제목은 글 속 제목으로 남아요. 세계는 보관되어 긴 글로 다시 바꾸면 나와요.', '잇기');
+        if (long && parts.length > 1) {
+          const ok = await app.sure('챕터를 하나로 이을까요?', '챕터 제목은 글 속 제목으로 남아요. 이어 둔 세계관도 그대로예요.', '잇기');
           if (!ok) return;
         }
         await flushWorld();
@@ -384,7 +502,24 @@ export async function renderStudio(root, app, data, piece, reopen) {
   docName.addEventListener('input', () => setTitle(docName.value));
   docName.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) body?.focus(); });
   const extraTools = [tool('out', '내보내기', () => openTool('out')), tool('gear', '글 정보', () => openTool('info'))];
-  const bar = titleBar(app, config.types[type].name,
+  // 저장 버튼: 바로 저장하고 지금 모습을 지난 버전으로 남김 (이어 둔 세계관도)
+  async function saveAll() {
+    try {
+      await saver.keep(); await Promise.all(worlds.map(w => w.keep()));
+      state.textContent = '저장됨';
+      app.toast('저장했어요. 지난 버전에도 남겼어요');
+    } catch { app.toast('저장하지 못했어요. 저장 공간이 부족할 수 있어요'); }
+    if (ui.tool === 'old') drawRight();
+  }
+  const saveButton = h('button.w-textbtn.w-save', { title: '저장하고 지난 버전으로 남기기 (Ctrl+S)', onclick: saveAll }, ic('save'), h('span', { text: '저장' }));
+  // 세계관 버튼: 원고 ↔ 3D. 이어 둔 것이 없으면 만들거나 고르기
+  let before3d = null;
+  const worldButton = h('button.w-textbtn', { title: '원고와 3D 세계관 바꿔 보기', hidden: lib ? null : '', onclick: () => {
+    if (!worlds.length) return joinWorld();
+    if (worldOf(ui.active)) return open(real(before3d) ? before3d : 'p:' + parts[0].id);
+    before3d = ui.active; open('w:' + worldNow().file.id);
+  } }, ic('planet'), h('span', { text: '세계관' }));
+  const bar = titleBar(app, config.types[type].name, worldButton, saveButton, h('i.w-sep'),
     ...(long ? [tool('left', '왼쪽 칸 접기/펴기', () => { ui.left = !ui.left; saveUi(); layout(); drawSide(true); })] : extraTools),
     tool('right', '오른쪽 칸 접기/펴기', () => { ui.right = !ui.right; saveUi(); layout(); drawRight(); }));
   if (long) bar.querySelector('.w-docname').replaceWith(docName);
@@ -399,7 +534,7 @@ export async function renderStudio(root, app, data, piece, reopen) {
     return el;
   };
   const splitL = split('lw', 1, 200, 460), splitR = split('rw', -1, 230, 460);
-  const studio = h('div.w-studio', {}, ...(long ? [activity, side, splitL] : []), h('section.w-center', {}, long ? tabs : null, main), splitR, right);
+  const studio = h('div.w-studio', {}, ...(long ? [activity, side, splitL] : []), h('section.w-center', {}, long ? h('div.w-tabline', {}, tabs, tabToggle) : null, long ? tabs2 : null, main), splitR, right);
   studio.classList.toggle('w-two', !long);
   function layout() {
     side.hidden = splitL.hidden = !long || !ui.left;
@@ -417,7 +552,7 @@ export async function renderStudio(root, app, data, piece, reopen) {
     chars.textContent = !long ? num(count(parts)) + '자' : (p ? `이 챕터 ${num(count([p]))}자 · ` : '') + `전체 ${num(count(parts))}자`;
   }
   const onKey = e => {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); flushWorld(); Promise.resolve(saver.flush()).then(() => { state.textContent = '저장됨'; }); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); }
     if (e.key === 'Escape' && body && !document.querySelector('dialog[open]')) body.menu.hidden = true;
   };
   document.addEventListener('keydown', onKey);
@@ -430,10 +565,10 @@ export async function renderStudio(root, app, data, piece, reopen) {
 
   return async () => {
     document.removeEventListener('keydown', onKey);
-    removeEventListener('pagehide', flushWorld);
+    close3d();
     resized.disconnect(); cancelAnimationFrame(frame);
     body?.destroy(); big?.destroy(); small?.destroy();
-    if (!deleted) await flushWorld();
-    await saver.close(!world.items.length);
+    await Promise.all(worlds.map(w => w.close()));
+    await saver.close(!piece.worlds?.length);
   };
 }

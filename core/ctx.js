@@ -39,6 +39,15 @@ export function createCtx(def, path) {
       open: mid => openPanel({ id: mid, topic: id }),
       onChange: fn => { offs.push(memos.onChange(() => fn())); },
     },
+    // 다른 공간이 빌려주는 것. registry에 share가 있는 공간만. 없으면 null. 예: await ctx.borrow('world')
+    async borrow(kind) {
+      const { spaces } = await import('./registry.js');
+      const other = spaces.find(s => s.kind === kind && s.share);
+      if (!other) return null;
+      const its = createCtx(other, '');      // 저장은 빌려준 공간의 자리에 그대로
+      offs.push(its._dispose);
+      return (await other.share()).share(its);
+    },
     // 아래 둘은 셸 전용
     _route(p) { ctx.path = p; routeFns.forEach(f => f(p)); },
     _dispose() { offs.forEach(f => f()); offs.length = 0; routeFns.length = 0; },

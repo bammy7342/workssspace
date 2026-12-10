@@ -47,16 +47,16 @@
 .space-writing .w-input { width: 100%; min-height: 30px; padding: 5px 9px; border: 1px solid #3c3c3c; border-radius: 4px; background: var(--w-field); color: var(--w-ink); font-size: 13px; outline: 0; }
 .space-writing .w-input:focus { border-color: var(--w-blue); }
 .space-writing .w-empty { padding: 14px 16px; color: var(--w-dim); line-height: 1.6; word-break: keep-all; }
-.space-writing .w-dot { flex: none; width: 10px; height: 10px; margin: 0 4px; border-radius: 50%; }
+.space-writing .w-dot { flex: none; width: 10px; height: 10px; margin: 0 4px; border-radius: 50%; background: #6b6b6b; }
 
 /* ── 틀: 위쪽 줄, 가운데, 아래쪽 줄 ── */
-.space-writing .w-frame { position: absolute; inset: 0; display: grid; grid-template-rows: 44px minmax(0, 1fr) 28px; }
+.space-writing .w-frame { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 44px minmax(0, 1fr) 28px; }
 .space-writing .w-titlebar { display: flex; align-items: center; gap: 10px; padding: 0 26px 0 100px; border-bottom: 1px solid var(--w-line); background: var(--w-side); }
 .space-writing .w-app { color: var(--w-dim); white-space: nowrap; }
-.space-writing .w-docname { position: absolute; left: 50%; translate: -50%; width: 36%; height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: none; text-align: center; font-size: 13px; line-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; outline: 0; }
+.space-writing .w-docname { position: absolute; left: 50%; translate: -50%; width: min(36%, 100% - 660px); height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: none; text-align: center; font-size: 13px; line-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; outline: 0; }
 .space-writing input.w-docname { background: #242424; border-color: #363636; line-height: normal; }
 .space-writing input.w-docname:hover, .space-writing input.w-docname:focus { background: #2c2c2c; border-color: #4a4a4a; }
-.space-writing .w-titletools { display: flex; gap: 2px; margin-left: auto; }
+.space-writing .w-titletools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .space-writing .w-status { display: flex; align-items: center; gap: 18px; padding: 0 30px; border-top: 1px solid var(--w-line); background: var(--w-side); color: var(--w-dim); font-size: 12px; white-space: nowrap; }
 .space-writing .w-status span:empty { display: none; }
 .space-writing .w-stat:hover, .space-writing .w-goal:hover { color: #fff; }
@@ -262,3 +262,45 @@
 @keyframes w-pop { from { opacity: 0; scale: .7; } }
 @keyframes w-gone { to { opacity: 0; } }
 @keyframes w-fill { from { width: 0; } }
+
+/* ── 세계관: 잇기 창, 3D 위의 줄, 왼쪽의 고르기 ── */
+.space-writing .w-textbtn[aria-pressed="true"] { background: #04395e; color: #fff; }
+.space-writing .w-textbtn[hidden] { display: none; }
+.space-writing .w-worldbar { flex: none; display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 12px; border-bottom: 1px solid var(--w-line); }
+.space-writing .w-worldbar .w-chip { max-width: 180px; }
+.space-writing .w-space3d { flex: 1; position: relative; min-height: 0; overflow: hidden; }
+.space-writing .w-switch { flex: none; display: flex; align-items: center; gap: 9px; height: 30px; margin: 0 8px 6px 12px; padding: 0 4px; border-radius: 4px; color: var(--w-dim); }
+.space-writing .w-switch:hover { color: #fff; }
+.space-writing .w-switch i { position: relative; width: 30px; height: 16px; border: 1px solid #6a6a6a; border-radius: 10px; transition: background .2s, border-color .2s; }
+.space-writing .w-switch i::before { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #9d9d9d; transition: translate .2s, background .2s; }
+.space-writing .w-switch[aria-pressed="true"] { color: var(--w-ink); }
+.space-writing .w-switch[aria-pressed="true"] i { border-color: var(--w-blue); background: var(--w-blue); }
+.space-writing .w-switch[aria-pressed="true"] i::before { translate: 14px 0; background: #fff; }
+.space-writing .w-see { margin-left: auto; }
+.space-writing .w-see + .w-danger { margin-left: 0 !important; }
+.space-writing .w-row .w-item small { max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-writing .w-dialog.w-join { width: min(640px, 92%); }
+.space-writing .w-join > * + * { margin-top: 12px; }
+.space-writing .w-join h3 { font-size: 12px; font-weight: 400; color: var(--w-dim); }
+.space-writing .w-shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+.space-writing .w-shape { display: grid; justify-items: center; gap: 5px; padding: 12px 12px 16px; border: 1px solid var(--w-line); border-radius: 6px; background: var(--w-bg); text-align: center; }
+.space-writing .w-shape:hover { border-color: var(--w-blue); background: #1b2733; }
+.space-writing .w-shape small { line-height: 1.5; word-break: keep-all; }
+.space-writing .w-shot { flex: none; width: 26px; height: 26px; background: center / cover no-repeat; }
+.space-writing .w-shape .w-shot { width: 120px; height: 110px; }
+.space-writing .w-joinlist { max-height: 30vh; overflow-y: auto; }
+.space-writing .w-joinlist .w-item { height: 36px; }
+.space-writing .w-worlds { flex: none; padding-bottom: 4px; }
+.space-writing .w-worlds .w-now { color: #fff; }
+.space-writing .w-worlds .w-now .w-ic { color: #4daafc; }
+.space-writing .w-worlds .w-tool .w-ic { color: inherit; }
+.space-writing .w-tabs { user-select: none; touch-action: none; }
+.space-writing .w-tabs.w-pull, .space-writing .w-tabs.w-pull * { cursor: grabbing; }
+/* 탭 두 줄. 윗줄 끝에 아랫줄 숨기기 버튼 */
+.space-writing .w-tabs[hidden] { display: none; }
+.space-writing .w-tabline { flex: none; display: flex; background: var(--w-side); border-bottom: 1px solid var(--w-line); }
+.space-writing .w-tabline .w-tabs { flex: 1; height: 35px; min-width: 0; border-bottom: 0; }
+.space-writing .w-tabtoggle { flex: none; align-self: center; margin: 0 8px; color: var(--w-dim); font-size: 12px; }
+.space-writing .w-tabtoggle .w-ic { width: 14px; height: 14px; }
+.space-writing .w-tabtoggle.w-here { color: #4daafc; }
+.space-writing .w-tabline + .w-tabs { height: 32px; }

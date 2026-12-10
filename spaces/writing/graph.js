@@ -1,5 +1,4 @@
 // 관계도. 점을 끌면 옮기기, 빈 곳을 끌면 화면 옮기기, 휠은 확대, 점 옆의 +를 다른 점으로 끌면 관계 잇기
-import { config } from './config.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const s = (tag, props = {}, ...kids) => {
@@ -9,13 +8,13 @@ const s = (tag, props = {}, ...kids) => {
   return el;
 };
 
-// world = { items, links }, onMove() = 자리를 옮긴 뒤, onLink(a, b) = 두 점을 이은 뒤
-export function createGraph(app, world, { onOpen, onMove, onLink }) {
+// world = { items, links }, kinds = 분류(color가 있는 것만 점으로), onMove() = 자리를 옮긴 뒤, onLink(a, b) = 두 점을 이은 뒤
+export function createGraph(app, world, kinds, { onOpen, onMove, onLink }) {
   const svg = s('svg', { class: 'w-graph', role: 'img', 'aria-label': '관계도' });
   const empty = app.h('p.w-empty', { text: '인물이나 장소를 만들면 여기에 점으로 나와요' });
   const el = app.h('div.w-graphbox', {}, svg, empty);
   let view = null, size = { w: 1, h: 1 }, drag = null;      // view = 가운데 좌표와 배율
-  const nodes = () => world.items.filter(i => config.kinds[i.kind]?.color);
+  const nodes = () => world.items.filter(i => kinds[i.kind]?.color);
   const at = n => [(n.x - view.x) * view.k + size.w / 2, (n.y - view.y) * view.k + size.h / 2];
   const toWorld = (px, py) => [(px - size.w / 2) / view.k + view.x, (py - size.h / 2) / view.k + view.y];
 
@@ -44,7 +43,7 @@ export function createGraph(app, world, { onOpen, onMove, onLink }) {
       }),
       ...(drag?.to ? [s('line', { x1: at(drag.node)[0], y1: at(drag.node)[1], x2: drag.to[0], y2: drag.to[1], class: 'w-g-new' })] : []),
       ...all.map(n => {
-        const [x, y] = at(n), c = config.kinds[n.kind].color;
+        const [x, y] = at(n), c = kinds[n.kind].color;
         const r = 7 + Math.min(5, links.filter(l => l.a === n.id || l.b === n.id).length * 1.3);
         return s('g', { class: 'w-g-node', 'data-id': n.id, transform: `translate(${x} ${y})` },
           s('circle', { r: r + 14, fill: 'transparent' }), s('circle', { r: r + 4, fill: c, opacity: .25 }), s('circle', { r, fill: c }),
@@ -98,7 +97,7 @@ export function createGraph(app, world, { onOpen, onMove, onLink }) {
     if (size.w > 1) { if (!drag) fit(); draw(); }
   });
   ro.observe(el);
-  return { el, draw, refit: () => { fit(); draw(); }, destroy: () => ro.disconnect() };
+  return { el, draw, refit: () => { if (view) fit(); draw(); }, destroy: () => ro.disconnect() };
 }
 
 // 새 점의 자리: 가운데에서 소용돌이 모양으로, 겹치지 않는 첫 자리

@@ -3,12 +3,13 @@
 // id는 저장된 메모와 이어져 있어서 이름을 바꿔도 그대로 둠
 // icon = 처음 그림 (core/icons.js의 PAGE_ICONS 중 하나). 사용자가 앱에서 바꾸면 그게 먼저
 // app = 홈페이지와 다른 모양을 가진 앱 같은 공간. 바탕색(bg)과 뒤로가기 버튼 색(ink)
+// share = 다른 공간에 빌려주는 기능 (ctx.borrow로 받음). 공간끼리는 서로 직접 부르지 않음
 // photo = 표지 사진. cover는 config.covers의 이름, tint는 사진을 물들일 색(없어도 됨). 사용자가 앱에서 바꾼 사진이 있으면 그게 먼저
 // 예: { id: 'writing', title: '작문', color: '라벤더', load: () => import('../spaces/writing/space.js') },
 const example = { kind: 'basic', load: () => import('../spaces/_basic/space.js') };   // 아직 안 만든 공간이 같이 쓰는 기본 화면
 export const spaces = [
   { id: 'ideacard-1', title: 'ex 글쓰기툴', icon: 'book', color: '코랄', photo: { cover: 'writing' }, kind: 'writing', app: { bg: '#181818', ink: '#cccccc' }, load: () => import('../spaces/writing/space.js') },
-  { id: 'ideacard-2', title: 'ideapage 2', icon: 'photo', color: '버터', photo: { cover: 'wall', tint: '#cdbdf0' }, ...example },
+  { id: 'ideacard-2', title: 'ex 세계관', icon: 'moon', color: '버터', photo: { cover: 'world' }, kind: 'world', app: { bg: '#f1f0f6', ink: '#443d52' }, load: () => import('../spaces/world/space.js'), share: () => import('../spaces/world/share.js') },
   { id: 'ideacard-3', title: 'ideapage 3', icon: 'leaf', color: '씨폼', photo: { cover: 'wall', tint: '#b4cdea' }, ...example },
   { id: 'ideacard-4', title: 'ideapage 4', icon: 'pie', color: '하늘', photo: { cover: 'wall', tint: '#b5d6c2' }, ...example },
   { id: 'ideacard-5', title: 'ideapage 5', icon: 'note', color: '라벤더', photo: { cover: 'wall', tint: '#edc0cb' }, ...example },

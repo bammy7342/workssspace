@@ -22,7 +22,7 @@ export async function memoView(app, { insert, redraw }) {
 export async function oldView(app, data, id, { restore }) {
   const { h } = app;
   const list = await data.olds(id);
-  return [h('p.w-hint', { text: `글을 열 때, 그리고 쓰는 동안 ${config.versionEvery}분마다 남겨요. 최근 ${config.versions}개까지 있어요.` }),
+  return [h('p.w-hint', { text: `저장 버튼을 누를 때, 글을 열 때, 쓰는 동안 ${config.versionEvery}분마다 남겨요. 최근 ${config.versions}개까지 있어요.` }),
     ...list.map(v => {
       const t = new Date(v.at), hm = [t.getHours(), t.getMinutes()].map(n => String(n).padStart(2, '0')).join(':');
       const text = h('p', { hidden: '', text: v.parts.map((p, i) => (v.type === 'long' ? `[${partName(p, i)}]\n` : '') + toText(p.html)).join('\n\n') });
@@ -73,7 +73,7 @@ export const fontOf = (app, piece) => app.fonts.find(x => x.id === piece.font) ?
 
 // 글 지우기. after는 지운 뒤와 되돌린 뒤에 부름
 export async function removePiece(app, data, p, after) {
-  if (!await app.sure(`'${nameOf(p)}' 글을 지울까요?`, p.type === 'long' ? '챕터, 세계, 지난 버전이 모두 같이 지워져요.' : '지난 버전도 같이 지워져요.')) return;
+  if (!await app.sure(`'${nameOf(p)}' 글을 지울까요?`, `${p.type === 'long' ? '챕터와 지난 버전이' : '지난 버전도'} 같이 지워져요.${p.worlds?.length ? ' 이어 둔 세계관은 ex 세계관에 남아요.' : ''}`)) return;
   const undo = await data.remove(p.id);
   after();
   app.toast('글을 지웠어요', '되돌리기', async () => { await undo(); after(); });
