@@ -10,6 +10,7 @@ import { renderProfile } from './profile.js';
 import { renderWheel } from './wheel.js';
 import { renderDraft } from './draft.js';
 import { renderCustom } from './custom.js';
+import { renderSettings } from './settings.js';
 import { currentFont, applyFont } from './fonts.js';
 import { currentTheme, applyTheme } from './theme.js';
 import { currentScene, applyScene } from './scene.js';
@@ -25,6 +26,7 @@ const pages = {
   profile: renderProfile,
   ideas: renderWheel,
   custom: renderCustom,
+  settings: renderSettings,
 };
 
 const NEAR = 90;       // ideapage의 뒤로가기·컨트롤 버튼이 나타나는 거리(px)
@@ -82,6 +84,7 @@ async function openSpace(id, path, my) {
   const bar = h('header.space-bar', {}, h('button.round.space-back', { icon: 'back', 'aria-label': '뒤로가기', title: '뒤로가기', onclick: () => ctx.path ? ctx.go() : ctx.back() }));
   const root = h('div.space-root');
   const view = h('div.view.view-space', {}, h(`section.space.space-${def.kind || id}`, {}, root), bar);
+  if (def.app) { view.classList.add('view-app'); view.style.setProperty('--app-bg', def.app.bg); view.style.setProperty('--app-ink', def.app.ink); }
   // 뒤로가기와 컨트롤 버튼은 숨어 있다가 커서가 가까이(NEAR px) 오면 같이 나옴
   // 꾹 눌러 따로 옮긴 컨트롤 버튼은 늘 보임 (core.css의 .tools.moved)
   view.addEventListener('pointermove', e => {

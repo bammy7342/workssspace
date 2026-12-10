@@ -1,12 +1,10 @@
-// 그림 고르기: 누른 것 옆에 뜨는 작은 유리 창. 고르면 그림 이름, 그냥 닫으면 null
+// 누른 것 옆에 뜨는 작은 유리 창. 고르면 그 값, 그냥 닫으면 null
 import { h } from './dom.js';
 import { PAGE_ICONS } from './icons.js';
 
-export function pickIcon(anchor, current) {
+function popup(anchor, cls, label, fill) {
   return new Promise(done => {
     const app = document.getElementById('app');
-    const pop = h('div.icon-pop', { role: 'dialog', 'aria-label': '그림 고르기' }, ...Object.entries(PAGE_ICONS).map(([k, name]) =>
-      h('button', { icon: k, title: name, 'aria-label': name, 'aria-pressed': String(k === current), onclick: () => end(k) })));
     const end = v => {
       removeEventListener('pointerdown', outside, true);
       removeEventListener('keydown', onKey);
@@ -15,6 +13,7 @@ export function pickIcon(anchor, current) {
       if (anchor.isConnected) anchor.focus({ preventScroll: true });
       done(v);
     };
+    const pop = h('div.icon-pop' + cls, { role: 'dialog', 'aria-label': label }, ...fill(end));
     const cancel = () => end(null);
     const outside = e => { if (!pop.contains(e.target)) cancel(); };
     const onKey = e => { if (e.key === 'Escape') cancel(); };
@@ -29,3 +28,10 @@ export function pickIcon(anchor, current) {
     addEventListener('hashchange', cancel);
   });
 }
+
+// 페이지 그림 고르기
+export const pickIcon = (anchor, current) => popup(anchor, '', '그림 고르기', end => Object.entries(PAGE_ICONS).map(([k, name]) =>
+  h('button', { icon: k, title: name, 'aria-label': name, 'aria-pressed': String(k === current), onclick: () => end(k) })));
+
+// 글씨로 된 짧은 메뉴. items = [[값, 글씨]]
+export const pickOne = (anchor, label, items) => popup(anchor, '.text-pop', label, end => items.map(([k, name]) => h('button', { text: name, onclick: () => end(k) })));

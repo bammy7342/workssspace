@@ -1,6 +1,8 @@
 import { config, menuName } from './config.js';
-import { h } from './dom.js';
-import { listTopics } from './topics.js';
+import { h, toast } from './dom.js';
+import { listTopics, coverOf, setCover } from './topics.js';
+import { photoInput } from './photo.js';
+import { pickOne } from './icon-picker.js';
 import { createStore } from './store.js';
 
 const store = createStore('_core');
@@ -8,6 +10,7 @@ const store = createStore('_core');
 // 아이디어 화면의 주제 바퀴. 정리 함수를 돌려줌
 export async function renderWheel(view) {
   const topics = await listTopics();
+  const covers = await Promise.all(topics.map(t => coverOf(t.id)));
   const last = Math.max(topics.length - 1, 0);
   const clamp = (v, pad = 0) => Math.min(Math.max(v, -pad), last + pad);
   let pos = clamp((await store.get('wheel', { pos: Math.floor(last / 2) })).pos);
@@ -16,6 +19,7 @@ export async function renderWheel(view) {
   const main = h('main.wheel', { 'aria-label': menuName('ideas') }, ring);
 
   const arms = [];
+  let moved = false;       // 방금 끌어서 넘겼는지
   const addArm = (item, i) => {
     const arm = h('div.wheel-arm', { 'data-i': i }, item);
     arms[i] = arm;
@@ -23,8 +27,31 @@ export async function renderWheel(view) {
   };
   topics.forEach((t, i) => {
     const photo = h('i.cover-photo');
-    if (t.photo) { photo.style.backgroundImage = `url("${config.scenes[t.photo.scene]}")`; photo.style.backgroundPosition = t.photo.at; }
+    const draw = src => {
+      const url = src ?? (t.photo && config.covers[t.photo.cover]), tint = !src && t.photo?.tint;
+      photo.style.backgroundImage = [tint && `linear-gradient(${tint}, ${tint})`, url && `url("${url}")`].filter(Boolean).join(', ');
+    };
+    let mine = covers[i];
+    draw(mine);
+    // 카드 사진 바꾸기. 내 사진이 있을 때만 '처음 사진으로'가 나옴
+    const change = async src => {
+      const before = mine;
+      try { await setCover(t.id, src); } catch { toast('저장 공간이 모자라요. 대시보드의 사진을 줄여 주세요'); return; }
+      mine = src; draw(src);
+      return before;
+    };
+    const apply = async src => {
+      const before = await change(src);
+      if (before !== undefined) toast(src ? '사진을 바꿨어요' : '처음 사진으로 돌렸어요', '되돌리기', () => change(before));
+    };
+    const file = photoInput(apply, { max: 1100, ratio: .73 });
+    const edit = h('button.cover-edit', { icon: 'camera', title: '사진 바꾸기', 'aria-label': `${t.title} 사진 바꾸기`, onclick: async () => {
+      if (moved) return;
+      const v = mine ? await pickOne(edit, '사진 바꾸기', [['new', '다른 사진 고르기'], ['first', '처음 사진으로']]) : 'new';
+      if (v === 'new') file.click(); else if (v === 'first') apply(null);
+    } });
     addArm(h('a.wheel-item', { href: `#/s/${t.id}` }, h('b', { text: t.title }), h('div.wheel-cover', {}, photo)), i);
+    arms[i].append(edit, file);
   });
 
   // 아래 점: 지금 위치 표시. 누르면 그 카드로
@@ -48,7 +75,7 @@ export async function renderWheel(view) {
   const on = (t, ev, fn, o = {}) => t.addEventListener(ev, fn, { ...o, signal: ac.signal });
 
   // 끌어서 넘기기 (카드가 손을 그대로 따라옴)
-  let slide = 1, startX = 0, startPos = 0, dragging = false, moved = false;
+  let slide = 1, startX = 0, startPos = 0, dragging = false;
   on(main, 'pointerdown', e => {
     dragging = true; moved = false; startX = e.clientX; startPos = pos;
     slide = (arms[0]?.offsetWidth || 1) * parseFloat(getComputedStyle(main).getPropertyValue('--cover-step'));

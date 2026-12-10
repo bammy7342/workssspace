@@ -2,15 +2,16 @@
 // 공간을 만들면 예제 한 줄을 바꾸거나 새 줄을 추가
 // id는 저장된 메모와 이어져 있어서 이름을 바꿔도 그대로 둠
 // icon = 처음 그림 (core/icons.js의 PAGE_ICONS 중 하나). 사용자가 앱에서 바꾸면 그게 먼저
-// photo = 표지 사진. scene은 config.scenes의 이름, at은 사진에서 보여줄 위치
+// app = 홈페이지와 다른 모양을 가진 앱 같은 공간. 바탕색(bg)과 뒤로가기 버튼 색(ink)
+// photo = 표지 사진. cover는 config.covers의 이름, tint는 사진을 물들일 색(없어도 됨). 사용자가 앱에서 바꾼 사진이 있으면 그게 먼저
 // 예: { id: 'writing', title: '작문', color: '라벤더', load: () => import('../spaces/writing/space.js') },
 const example = { kind: 'basic', load: () => import('../spaces/_basic/space.js') };   // 아직 안 만든 공간이 같이 쓰는 기본 화면
 export const spaces = [
-  { id: 'ideacard-1', title: 'ex 글쓰기툴', icon: 'book', color: '코랄', photo: { scene: 'lilac', at: '12% 88%' }, kind: 'writing', load: () => import('../spaces/writing/space.js') },
-  { id: 'ideacard-2', title: 'ideapage 2', icon: 'photo', color: '버터', photo: { scene: 'green', at: '50% 62%' }, ...example },
-  { id: 'ideacard-3', title: 'ideapage 3', icon: 'leaf', color: '씨폼', photo: { scene: 'lilac', at: '54% 72%' }, ...example },
-  { id: 'ideacard-4', title: 'ideapage 4', icon: 'pie', color: '하늘', photo: { scene: 'green', at: '96% 52%' }, ...example },
-  { id: 'ideacard-5', title: 'ideapage 5', icon: 'note', color: '라벤더', photo: { scene: 'lilac', at: '88% 45%' }, ...example },
+  { id: 'ideacard-1', title: 'ex 글쓰기툴', icon: 'book', color: '코랄', photo: { cover: 'writing' }, kind: 'writing', app: { bg: '#181818', ink: '#cccccc' }, load: () => import('../spaces/writing/space.js') },
+  { id: 'ideacard-2', title: 'ideapage 2', icon: 'photo', color: '버터', photo: { cover: 'wall', tint: '#cdbdf0' }, ...example },
+  { id: 'ideacard-3', title: 'ideapage 3', icon: 'leaf', color: '씨폼', photo: { cover: 'wall', tint: '#b4cdea' }, ...example },
+  { id: 'ideacard-4', title: 'ideapage 4', icon: 'pie', color: '하늘', photo: { cover: 'wall', tint: '#b5d6c2' }, ...example },
+  { id: 'ideacard-5', title: 'ideapage 5', icon: 'note', color: '라벤더', photo: { cover: 'wall', tint: '#edc0cb' }, ...example },
 ];
 
 // 주제 색. 내 주제 위젯에 씀

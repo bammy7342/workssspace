@@ -13,6 +13,7 @@ export function clean(node) {
     if (n.nodeType !== 1 || n.matches('script,style')) return '';
     if (n.tagName === 'BR') return '<br>';
     const inside = clean(n);
+    if (n.tagName === 'A') { const to = n.getAttribute('href') ?? ''; return /^#n-[a-z0-9]+$/.test(to) && inside ? `<a href="${to}">${inside}</a>` : inside; }
     const tag = n.tagName === 'SPAN' && n.style.backgroundColor === MARK ? 'mark' : TAG[n.tagName];
     if (!tag || (tag === 'p' && n.querySelector(BLOCK))) return inside;
     return inside || tag === 'p' ? `<${tag}>${inside || '<br>'}</${tag}>` : '';
@@ -20,6 +21,7 @@ export function clean(node) {
 }
 export const forEdit = html => clean(parse(html)).replace(/<mark>/g, `<span style="background-color: ${MARK}">`).replace(/<\/mark>/g, '</span>') || '<p><br></p>';
 export const safe = html => clean(parse(html));
+export const plain = html => safe(html).replace(/<a href[^>]*>|<\/a>/g, '');      // 첨삭 밑줄까지 뺀 글
 
 // 글자만. 줄은 문단마다
 export function toText(html) {

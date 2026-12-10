@@ -1,141 +1,264 @@
-/* 글쓰기툴 전용. 색은 core.css의 변수를 써서 밝게/어둡게에 같이 맞음. 이름 앞에 w- */
-.space-writing { inset: 0; padding: 0; overflow: hidden; --w-mark: #ddd3ff; --w-paper: rgb(var(--paper)); }
-:root[data-theme="dark"] .space-writing { --w-mark: #574b85; --w-paper: #232830; }
+/* 글쓰기툴 전용. 홈페이지 테마와 상관없는 독립된 앱 모양 (VS Code 느낌의 어두운 작업 화면). 색은 여기서만 바꿈 */
+.space-writing {
+  --w-bg: #1f1f1f;          /* 글 쓰는 곳 */
+  --w-side: #181818;        /* 양쪽 칸, 위아래 줄 */
+  --w-line: #2b2b2b;        /* 칸 사이의 선 */
+  --w-field: #313131;       /* 입력칸, 버튼 */
+  --w-hover: #2a2d2e;
+  --w-pick: #37373d;        /* 고른 줄 */
+  --w-ink: #d4d4d4;
+  --w-dim: #9d9d9d;
+  --w-blue: #0078d4;        /* 강조 */
+  --w-red: #f48771;         /* 첨삭 */
+  --w-mark: #51467d;        /* 형광펜 */
+  --w-font: var(--w-ui);    /* 본문 글꼴. 글마다 바뀜 */
+  inset: 0; padding: 0; overflow: hidden; color-scheme: dark; background: var(--w-side); color: var(--w-ink);
+  font-family: var(--w-ui); font-size: 13px; scrollbar-color: #4f4f4f transparent;
+}
 .space-writing .space-root { position: absolute; inset: 0; }
-.space-writing .w-glass {
-  background: var(--float); border: 1px solid var(--float-line); box-shadow: var(--float-shadow); color: var(--ink);
-  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
-}
-.space-writing button { font-family: inherit; cursor: pointer; }
-.space-writing small { color: var(--muted); font-size: 13px; }
-.space-writing .w-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.space-writing .w-quiet { color: var(--float-text); background: none; box-shadow: inset 0 0 0 1.5px var(--float-press); }
-.space-writing .w-empty { margin: 8px 0; color: var(--muted); font-size: 15px; word-break: keep-all; }
-.space-writing .w-link { justify-self: start; padding: 7px 13px; border: 0; border-radius: 99px; background: var(--float-press); color: var(--ink); font-size: 14px; }
-.space-writing .w-danger { align-self: flex-start; color: var(--danger); background: none; }
+.space-writing * { scrollbar-color: #4f4f4f transparent; }
+.space-writing :is(button, input, select, textarea) { font-family: inherit; color: inherit; }
+.space-writing button { padding: 0; border: 0; background: none; font-size: inherit; text-align: left; cursor: pointer; }
+.space-writing button:disabled { opacity: .35; cursor: default; }
+.space-writing :focus-visible { outline: 1px solid var(--w-blue); outline-offset: -1px; }
+.space-writing ::selection { background: #264f78; color: #fff; }
+.space-writing ::placeholder { color: #7f7f7f; }
+.space-writing :is(h2, h3, p) { margin: 0; }
+.space-writing small { color: var(--w-dim); font-size: 12px; }
+.space-writing .w-ic { display: inline-grid; flex: none; width: 18px; height: 18px; }
+.space-writing .w-push { flex: 1; }
+.space-writing .w-tool { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 5px; color: var(--w-dim); }
+.space-writing .w-tool:not(:disabled):hover { background: #ffffff17; color: #fff; }
+.space-writing .w-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 14px; border-radius: 4px; background: var(--w-field); white-space: nowrap; }
+.space-writing .w-btn:hover { background: #3c3c3c; }
+.space-writing .w-btn.main { background: var(--w-blue); color: #fff; }
+.space-writing .w-btn.main:hover { background: #1a86d9; }
+.space-writing .w-btn .w-ic { width: 16px; height: 16px; }
+.space-writing .w-textbtn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 5px; white-space: nowrap; }
+.space-writing .w-textbtn:hover { background: #ffffff17; }
+.space-writing .w-link { height: 24px; padding: 0 9px; border-radius: 4px; background: var(--w-field); font-size: 12px; justify-self: start; align-self: flex-start; }
+.space-writing .w-link:hover { background: #3c3c3c; }
+.space-writing .w-danger { background: none; color: var(--w-red); }
+.space-writing .w-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.space-writing .w-chip { max-width: 100%; height: 26px; padding: 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border: 1px solid transparent; border-radius: 4px; background: var(--w-field); font-size: 12px; }
+.space-writing .w-chip:hover { background: #3c3c3c; }
+.space-writing .w-chip[aria-pressed="true"] { background: #04395e; border-color: var(--w-blue); color: #fff; }
+.space-writing .w-quiet { background: none; border: 1px dashed #4a4a4a; color: var(--w-dim); }
+.space-writing .w-input { width: 100%; min-height: 30px; padding: 5px 9px; border: 1px solid #3c3c3c; border-radius: 4px; background: var(--w-field); color: var(--w-ink); font-size: 13px; outline: 0; }
+.space-writing .w-input:focus { border-color: var(--w-blue); }
+.space-writing .w-empty { padding: 14px 16px; color: var(--w-dim); line-height: 1.6; word-break: keep-all; }
+.space-writing .w-dot { flex: none; width: 10px; height: 10px; margin: 0 4px; border-radius: 50%; }
 
-/* ── 글 목록 ── */
-.space-writing .w-list { position: absolute; inset: 0; overflow-y: auto; padding: 76px max(28px, calc(50% - 540px)) 40px; }
-.space-writing .w-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
-.space-writing .w-head h1 { margin: 0 auto 0 0; font: 700 clamp(26px, 5cqh, 42px)/1.2 var(--font-brand); white-space: nowrap; }
-.space-writing .w-search { display: flex; align-items: center; gap: 8px; height: 44px; width: 210px; padding: 0 16px; border-radius: 99px; background: var(--w-paper); box-shadow: var(--shadow); }
-.space-writing .w-search:focus-within { outline: 2px solid rgba(var(--ink-rgb), .45); }
-.space-writing .w-search .icon { width: 18px; height: 18px; }
-.space-writing .w-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font-size: 15px; }
+/* ── 틀: 위쪽 줄, 가운데, 아래쪽 줄 ── */
+.space-writing .w-frame { position: absolute; inset: 0; display: grid; grid-template-rows: 44px minmax(0, 1fr) 28px; }
+.space-writing .w-titlebar { display: flex; align-items: center; gap: 10px; padding: 0 26px 0 100px; border-bottom: 1px solid var(--w-line); background: var(--w-side); }
+.space-writing .w-app { color: var(--w-dim); white-space: nowrap; }
+.space-writing .w-docname { position: absolute; left: 50%; translate: -50%; width: 36%; height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: none; text-align: center; font-size: 13px; line-height: 28px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; outline: 0; }
+.space-writing input.w-docname { background: #242424; border-color: #363636; line-height: normal; }
+.space-writing input.w-docname:hover, .space-writing input.w-docname:focus { background: #2c2c2c; border-color: #4a4a4a; }
+.space-writing .w-titletools { display: flex; gap: 2px; margin-left: auto; }
+.space-writing .w-status { display: flex; align-items: center; gap: 18px; padding: 0 30px; border-top: 1px solid var(--w-line); background: var(--w-side); color: var(--w-dim); font-size: 12px; white-space: nowrap; }
+.space-writing .w-status span:empty { display: none; }
+.space-writing .w-stat:hover, .space-writing .w-goal:hover { color: #fff; }
+.space-writing .w-goal { display: flex; align-items: center; gap: 8px; }
+.space-writing .w-bar { display: block; width: 60px; height: 4px; border-radius: 4px; background: #3a3a3a; overflow: hidden; }
+.space-writing .w-bar i { display: block; height: 100%; background: var(--w-blue); transition: width .4s; }
+
+/* ── 첫 화면 ── */
+.space-writing .w-home { overflow-y: auto; background: var(--w-bg); }
+.space-writing .w-homein { width: min(100% - 56px, 980px); margin: 0 auto; padding: 5cqh 0 40px; display: grid; gap: 16px; }
+.space-writing .w-cats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.space-writing .w-cat { position: relative; display: grid; grid-template-columns: 26px 1fr; align-items: center; gap: 4px 12px; padding: 20px 18px; border: 1px solid var(--w-line); border-radius: 6px; background: var(--w-side); }
+.space-writing .w-cat .w-ic { width: 24px; height: 24px; color: var(--w-dim); }
+.space-writing .w-cat b { font-size: 16px; }
+.space-writing .w-cat small { grid-column: 2; }
+.space-writing .w-cat .w-num { position: absolute; top: 18px; right: 16px; padding: 2px 8px; border-radius: 20px; background: var(--w-field); color: var(--w-dim); font-size: 12px; }
+.space-writing .w-cat:hover { background: #222; border-color: #3c3c3c; }
+.space-writing .w-cat[aria-pressed="true"] { border-color: var(--w-blue); background: #1b2733; }
+.space-writing .w-cat[aria-pressed="true"] .w-ic { color: #4daafc; }
+.space-writing .w-bar-row { display: flex; gap: 10px; margin-top: 8px; }
+.space-writing .w-search { flex: 1; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 11px; border: 1px solid #3c3c3c; border-radius: 4px; background: var(--w-field); color: var(--w-dim); }
+.space-writing .w-search:focus-within { border-color: var(--w-blue); }
+.space-writing .w-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--w-ink); font-size: 13px; }
 .space-writing .w-add { position: relative; }
-.space-writing .w-add > .solid { height: 44px; white-space: nowrap; }
-.space-writing .w-new { position: absolute; z-index: 5; top: 52px; right: 0; width: 290px; padding: 8px; display: grid; gap: 4px; border-radius: 24px; animation: fade-in .15s; }
-.space-writing .w-new button { display: grid; gap: 3px; padding: 13px 16px; border: 0; border-radius: 17px; background: var(--float-in); color: var(--ink); text-align: left; font-size: 15px; }
-.space-writing .w-new button:has(.icon) { grid-template-columns: 22px 1fr; column-gap: 12px; align-items: center; }
-.space-writing .w-new button:has(.icon) small { grid-column: 2; }
-.space-writing .w-new button:hover { background: var(--paper-hover); }
-.space-writing .w-new .w-back { background: none; }
-.space-writing .w-list > .w-chips { margin-bottom: 18px; }
-.space-writing .w-list > .w-chips .chip:not([aria-pressed="true"], .w-quiet) { background: var(--w-paper); }
-.space-writing .w-gap { width: 1.5px; height: 20px; margin: 0 6px; background: rgba(var(--ink-rgb), .18); }
-.space-writing .w-folder-tools { margin-left: auto; }
-.space-writing .w-folder-tools button { padding: 9px 10px; border: 0; background: none; color: var(--float-text); font-size: 14px; }
-.space-writing .w-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
-.space-writing .w-cards .w-empty { grid-column: 1 / -1; margin: 14cqh 0; text-align: center; }
-.space-writing .w-card { position: relative; min-width: 0; }
-.space-writing .w-open {
-  width: 100%; height: 100%; min-height: 168px; display: flex; flex-direction: column; gap: 7px; padding: 20px 22px; text-align: left;
-  border: 0; border-radius: 24px; background: var(--w-paper); color: var(--ink); box-shadow: var(--shadow); transition: translate .2s;
-}
-.space-writing .w-card:hover .w-open { translate: 0 -3px; }
-.space-writing .w-open b { max-width: 100%; padding-right: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; }
-.space-writing .w-open span { flex: 1; font-size: 14px; line-height: 1.55; color: var(--float-text); word-break: break-word; }
-.space-writing .w-del { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .2s; }
-.space-writing .w-card:hover .w-del, .space-writing .w-del:focus-visible { opacity: .75; }
-.space-writing .w-del:hover { opacity: 1; background: var(--float-press); }
-.space-writing .w-del .icon { width: 18px; height: 18px; }
+.space-writing .w-add > .w-btn { height: 34px; }
+.space-writing .w-drop { position: absolute; z-index: 5; top: 40px; right: 0; width: 290px; padding: 5px; border: 1px solid #454545; border-radius: 6px; background: var(--w-bg); box-shadow: 0 8px 26px #000a; }
+.space-writing .w-drop button { width: 100%; display: grid; gap: 3px; padding: 9px 12px; border-radius: 4px; }
+.space-writing .w-drop button:hover { background: #04395e; }
+.space-writing .w-folder-tools { display: flex; gap: 4px; margin-left: auto; }
+.space-writing .w-folder-tools .w-link { background: none; color: var(--w-dim); }
+.space-writing .w-rows { border-top: 1px solid var(--w-line); }
+.space-writing .w-line { display: flex; align-items: center; gap: 4px; padding-right: 8px; border-bottom: 1px solid var(--w-line); }
+.space-writing .w-line:hover { background: var(--w-hover); }
+.space-writing .w-line .w-tool { opacity: 0; }
+.space-writing .w-line:is(:hover, :focus-within) .w-tool { opacity: 1; }
+.space-writing .w-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 12px; }
+.space-writing .w-open .w-ic { color: var(--w-dim); }
+.space-writing .w-open b { flex: none; max-width: 40%; font-size: 14px; }
+.space-writing .w-open span { flex: 1; min-width: 0; color: var(--w-dim); }
+.space-writing .w-open :is(b, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-writing .w-open em { color: #4daafc; font-style: normal; font-size: 12px; white-space: nowrap; }
+.space-writing .w-open small { min-width: 52px; text-align: right; white-space: nowrap; }
 
-.space-writing .w-goal { display: grid; gap: 5px; padding: 5px 10px; border: 0; border-radius: 12px; background: none; color: var(--float-text); font-size: 14px; white-space: nowrap; }
-.space-writing .w-goal:hover { background: var(--float-press); }
-.space-writing .w-bar { display: block; height: 4px; border-radius: 9px; background: rgba(var(--ink-rgb), .13); overflow: hidden; }
-.space-writing .w-bar i { display: block; height: 100%; border-radius: 9px; background: var(--ink); transition: width .4s; }
-
-/* ── 글 쓰기 ── */
-.space-writing .w-write { position: absolute; inset: 0; overflow: hidden; }
-.space-writing .w-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 68px 60px 90px; transition: padding .3s cubic-bezier(.2, .8, .2, 1); }
-.space-writing .w-wide .w-scroll { padding-right: 430px; }
-.space-writing .w-paper {
-  display: flex; flex-direction: column; width: min(100%, 780px); min-height: 100%; margin: 0 auto; padding: 58px clamp(28px, 6cqw, 78px) 60px;
-  border-radius: 28px; background: var(--w-paper); box-shadow: var(--shadow);
-}
-.space-writing .w-paper textarea { field-sizing: content; width: 100%; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: var(--ink); }
-.space-writing .w-title { font: 700 38px/1.3 var(--font-title) !important; }
-.space-writing .w-part { margin-top: 18px; font: 700 23px/1.4 var(--w-font) !important; }
-.space-writing .w-body {
-  position: relative; flex: 1; margin-top: 24px; min-height: 240px; outline: 0; font-family: var(--w-font); font-size: 18px; line-height: 1.9; color: var(--ink);
-  word-break: keep-all; overflow-wrap: anywhere; cursor: text;
-}
-.space-writing .w-body.empty::before { content: '여기에 글을 써 보세요'; position: absolute; color: var(--muted); pointer-events: none; }
-.space-writing .w-body p { margin: 0 0 .55em; }
-.space-writing .w-body :is(h2, h3) { margin: 1.3em 0 .4em; font-size: 24px; line-height: 1.4; }
+/* ── 본문 (모든 글이 같이 씀) ── */
+.space-writing .w-body { position: relative; flex: 1; min-height: 240px; outline: 0; font-family: var(--w-font); font-size: 17px; line-height: 1.9; word-break: keep-all; overflow-wrap: anywhere; cursor: text; caret-color: #fff; }
+.space-writing .w-body.w-none::before { content: '여기에 글을 써 보세요'; position: absolute; color: #7f7f7f; pointer-events: none; }
+.space-writing .w-body p { margin: 0 0 .5em; }
+.space-writing .w-body :is(h2, h3) { margin: 1.2em 0 .4em; font-size: 22px; line-height: 1.4; color: #fff; }
 .space-writing .w-body > :first-child { margin-top: 0; }
-.space-writing .w-body blockquote { margin: 1em 0; padding: 2px 0 2px 20px; border-left: 3px solid rgba(var(--ink-rgb), .3); color: var(--float-text); }
-.space-writing .w-body blockquote + blockquote { margin-top: -1em; }
-.space-writing .w-body ul { margin: .4em 0 .8em; padding-left: 1.3em; }
-.space-writing .w-body span[style*="206, 192, 255"] { background-color: var(--w-mark) !important; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-.space-writing .w-turn { display: flex; gap: 12px; margin-top: 40px; padding-top: 18px; border-top: 1px solid rgba(var(--ink-rgb), .12); }
-.space-writing .w-turn button { padding: 10px 14px; border: 0; border-radius: 99px; background: none; color: var(--float-text); font-size: 15px; }
-.space-writing .w-turn button:hover { background: var(--float-press); }
-.space-writing .w-right { margin-left: auto; }
-
-.space-writing .w-foot { position: absolute; bottom: 16px; left: 50%; translate: -50%; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 10px 0 20px; border-radius: 99px; font-size: 14px; white-space: nowrap; transition: left .3s cubic-bezier(.2, .8, .2, 1); }
-.space-writing .w-wide .w-foot { left: calc(50% - 185px); }
-.space-writing .w-state { padding-right: 10px; color: var(--muted); }
-.space-writing .w-state:empty { display: none; }
-
-.space-writing .w-menu { position: absolute; z-index: 12; display: flex; gap: 2px; padding: 5px; border-radius: 99px; animation: fade-in .12s; }
-.space-writing .w-menu button { height: 36px; padding: 0 13px; border: 0; border-radius: 99px; background: none; color: var(--ink); font-size: 15px; white-space: nowrap; }
-.space-writing .w-menu button:hover { background: var(--float-press); }
-.space-writing .w-menu button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.space-writing .w-body blockquote { margin: 0 0 .5em; padding: 2px 0 2px 18px; border-left: 3px solid #5a5a5a; color: #b5b5b5; }
+.space-writing .w-body ul { margin: .3em 0 .7em; padding-left: 1.3em; }
+.space-writing .w-body span[style*="206, 192, 255"] { background-color: var(--w-mark) !important; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.space-writing .w-body a { color: inherit; text-decoration: underline solid var(--w-red) 2px; text-underline-offset: 5px; cursor: text; }
+.space-writing .w-menu { position: absolute; z-index: 12; display: flex; padding: 3px; border: 1px solid #454545; border-radius: 6px; background: #252526; box-shadow: 0 6px 20px #0009; }
+.space-writing .w-menu button { height: 28px; padding: 0 10px; border-radius: 4px; white-space: nowrap; }
+.space-writing .w-menu button:hover { background: #ffffff1c; }
+.space-writing .w-menu button[aria-pressed="true"] { background: var(--w-blue); color: #fff; }
 .space-writing .w-t-b { font-weight: 700; }
 .space-writing .w-t-u { text-decoration: underline; text-underline-offset: 4px; }
+.space-writing .w-menu .w-t-n { margin-left: 4px; color: var(--w-red); }
 
-/* 숨어 있다는 표시. 왼쪽 위 선과 같은 모양 */
-.space-writing .w-edge { position: absolute; top: calc(50% - 32px); width: 4px; height: 64px; border-radius: 9px; background: var(--ink); opacity: .28; transition: opacity .2s; pointer-events: none; }
-.space-writing .w-edge-l { left: 5px; }
-.space-writing .w-edge-r { right: 5px; }
-.space-writing .w-l .w-edge-l, .space-writing :is(.w-r, .w-wide) .w-edge-r { opacity: 0; }
 
-.space-writing .w-left { position: absolute; z-index: 8; top: 76px; left: 12px; bottom: 16px; width: 270px; padding: 10px; overflow-y: auto; border-radius: 26px; translate: -20px 0; }
-.space-writing .w-rail { position: absolute; z-index: 9; top: 50%; right: 12px; display: grid; gap: 4px; padding: 6px; border-radius: 99px; translate: 20px -50%; }
-.space-writing :is(.w-left, .w-rail) { opacity: 0; visibility: hidden; transition: opacity .2s, translate .25s cubic-bezier(.2, .8, .2, 1), visibility .2s; }
-.space-writing :is(.w-l .w-left, .w-r .w-rail, .w-wide .w-rail) { opacity: 1; visibility: visible; }
-.space-writing .w-l .w-left { translate: 0; }
-.space-writing :is(.w-r, .w-wide) .w-rail { translate: 0 -50%; }
-.space-writing .w-left h2 { margin: 16px 14px 6px; font-size: 13px; color: var(--muted); }
-.space-writing .w-item { flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 14px; border: 0; border-radius: 15px; background: none; color: var(--ink); font-size: 15px; text-align: left; }
-.space-writing .w-item:hover, .space-writing .w-row:hover { background: var(--float-press); }
+/* ── 도구 칸 안의 것 ── */
+.space-writing .w-hint { padding: 2px 6px; font-size: 12px; line-height: 1.6; color: var(--w-dim); word-break: keep-all; }
+.space-writing .w-box { width: 100%; display: grid; gap: 7px; padding: 11px 13px; border: 1px solid var(--w-line); border-radius: 5px; background: var(--w-bg); line-height: 1.5; }
+.space-writing .w-box p { max-height: 220px; overflow-y: auto; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: #b9b9b9; }
+.space-writing .w-press:hover { background: var(--w-hover); }
+.space-writing .w-fold { display: flex; justify-content: space-between; align-items: center; }
+.space-writing .w-red { color: var(--w-red); }
+.space-writing .w-group { display: grid; gap: 8px; padding: 8px 6px; }
+.space-writing .w-group h3 { font-size: 12px; font-weight: 400; color: var(--w-dim); }
+.space-writing .w-tag { width: 140px; min-height: 26px; height: 26px; }
+.space-writing .w-item { flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px; border-radius: 4px; }
+.space-writing .w-item:hover, .space-writing .w-row:hover { background: var(--w-hover); }
 .space-writing .w-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.space-writing .w-item .icon { width: 17px; height: 17px; }
-.space-writing .w-all { font-weight: 700; }
-.space-writing .w-soft { color: var(--float-text); }
-.space-writing .w-row { display: flex; align-items: center; border-radius: 15px; }
-.space-writing .w-row .w-item:hover { background: none; }
-.space-writing .w-row[aria-current] { background: var(--picked); }
-.space-writing .w-row[aria-current] span { font-weight: 700; }
-.space-writing .w-mini { display: none; width: 26px; height: 30px; place-items: center; padding: 0; border: 0; background: none; color: var(--float-text); font-size: 14px; }
-.space-writing .w-row:is(:hover, :focus-within) .w-mini { display: grid; }
-.space-writing .w-row:is(:hover, :focus-within) small { display: none; }
-.space-writing .w-mini:hover { color: var(--ink); }
-.space-writing .w-mini .icon { width: 15px; height: 15px; }
+.space-writing .w-item em { color: var(--w-dim); font-style: normal; font-variant-numeric: tabular-nums; }
+.space-writing .w-item .w-ic { width: 16px; height: 16px; color: var(--w-dim); }
 
-.space-writing .w-rail button:hover { background: var(--float-press); }
-.space-writing .w-rail button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
-.space-writing .w-panel { position: absolute; z-index: 8; top: 12px; right: 80px; bottom: 16px; width: 330px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; border-radius: 28px; animation: fade-in .2s; }
-.space-writing .w-panel > * { flex: none; }
-.space-writing .w-panel header { display: flex; align-items: center; justify-content: space-between; padding-left: 10px; }
-.space-writing .w-panel header h2 { margin: 0; font-size: 18px; }
-.space-writing .w-note { margin: 0 10px 6px; font-size: 13px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
-.space-writing .w-panel .w-empty { margin: 20px 10px; text-align: center; }
-.space-writing .w-box { display: grid; gap: 8px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--float-in); color: var(--ink); text-align: left; font-size: 15px; }
-.space-writing .w-box p { margin: 0; max-height: 220px; overflow-y: auto; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--float-text); }
-.space-writing .w-press:hover { background: var(--paper-hover); }
-.space-writing .w-fold { display: flex; justify-content: space-between; align-items: center; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; }
-.space-writing .w-group { padding: 6px 8px 10px; }
-.space-writing .w-group h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
-.space-writing .w-tag { width: 150px; padding: 9px 14px; border: 0; border-radius: 99px; background: var(--float-press); color: var(--ink); font-size: 14px; }
+/* ── 글 쓰는 화면. w-two = 왼쪽 없는 두 칸 ── */
+.space-writing .w-studio { display: flex; min-height: 0; }
+.space-writing .w-activity { flex: none; width: 48px; display: flex; flex-direction: column; border-right: 1px solid var(--w-line); padding-bottom: 8px; }
+.space-writing .w-activity .w-tool { position: relative; width: 48px; height: 46px; border-radius: 0; }
+.space-writing .w-activity .w-tool:hover { background: none; }
+.space-writing .w-activity .w-ic { width: 23px; height: 23px; }
+.space-writing .w-activity [aria-pressed="true"] { color: #fff; }
+.space-writing .w-activity [aria-pressed="true"]::before { content: ''; position: absolute; inset: 0 auto 0 0; width: 2px; background: var(--w-blue); }
+.space-writing :is(.w-side, .w-right-side) { flex: none; min-width: 0; display: flex; flex-direction: column; background: var(--w-side); }
+.space-writing .w-side > h2 { flex: none; padding: 11px 16px 9px; font-size: 12px; font-weight: 400; color: var(--w-dim); }
+.space-writing .w-sidebody { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
+.space-writing .w-sidebody > :is(.w-box, .w-group, .w-link) { flex: none; width: auto; margin: 0 10px 8px; }
+.space-writing .w-split { flex: none; position: relative; z-index: 4; width: 1px; background: var(--w-line); cursor: col-resize; touch-action: none; }
+.space-writing .w-split::before { content: ''; position: absolute; inset: 0 -4px; transition: background .2s; }
+.space-writing .w-split:is(:hover, :active)::before { background: var(--w-blue); opacity: .7; inset: 0 -1px; }
+.space-writing :is(.w-side, .w-right-side) { max-width: 27cqw; }      /* 창이 좁아도 원고 자리가 남게 */
+.space-writing .w-center { flex: 1; min-width: 0; display: flex; flex-direction: column; background: var(--w-bg); }
+.space-writing .w-pad { padding: 2px 12px 10px; }
+
+.space-writing .w-smallgraph { flex: none; position: relative; height: 42%; min-height: 190px; border-bottom: 1px solid var(--w-line); }
+.space-writing .w-smallgraph > .w-tool { position: absolute; top: 2px; right: 8px; }
+.space-writing .w-graphbox { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.space-writing .w-graphbox .w-empty { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; pointer-events: none; }
+.space-writing .w-graph { display: block; cursor: grab; touch-action: none; user-select: none; }
+.space-writing .w-graph:active { cursor: grabbing; }
+.space-writing .w-g-line { stroke: #4d4d4d; }
+.space-writing .w-g-new { stroke: var(--w-blue); stroke-width: 2; stroke-dasharray: 4 4; }
+.space-writing .w-graph text { text-anchor: middle; font-size: 12px; fill: var(--w-ink); paint-order: stroke; stroke: var(--w-side); stroke-width: 4px; pointer-events: none; }
+.space-writing .w-main .w-graph text { stroke: var(--w-bg); }
+.space-writing .w-graph .w-g-label { font-size: 11px; fill: var(--w-dim); }
+.space-writing .w-g-node { cursor: pointer; }
+.space-writing .w-g-plus { opacity: 0; cursor: crosshair; }
+.space-writing .w-g-node:hover .w-g-plus { opacity: 1; }
+.space-writing .w-g-plus circle { fill: var(--w-blue); }
+.space-writing .w-g-plus path { stroke: #fff; stroke-width: 1.5; }
+
+.space-writing .w-folds { padding: 4px 6px 16px; }
+.space-writing .w-foldhead { display: flex; align-items: center; height: 30px; }
+.space-writing .w-foldhead > button:first-child { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 30px; padding-left: 4px; font-weight: 700; font-size: 12px; }
+.space-writing .w-foldhead .w-ic { width: 15px; height: 15px; }
+.space-writing .w-row { display: flex; align-items: center; padding-right: 4px; border-radius: 4px; }
+.space-writing .w-row .w-item { padding-left: 18px; }
+.space-writing .w-row .w-item:hover { background: none; }
+.space-writing .w-row[aria-current] { background: var(--w-pick); color: #fff; }
+.space-writing .w-row .w-tool { display: none; width: 22px; height: 24px; }
+.space-writing .w-row .w-tool .w-ic { width: 14px; height: 14px; }
+.space-writing .w-row:is(:hover, :focus-within) .w-tool { display: grid; }
+.space-writing .w-row:is(:hover, :focus-within):has(.w-tool) small { display: none; }
+.space-writing .w-hit { padding-left: 24px; color: #b9b9b9; }
+.space-writing mark { background: #613315; color: #fff; }
+
+.space-writing .w-tabs { flex: none; display: flex; height: 36px; overflow-x: auto; scrollbar-width: none; background: var(--w-side); border-bottom: 1px solid var(--w-line); }
+.space-writing .w-tab { flex: none; display: flex; align-items: center; max-width: 210px; padding-right: 5px; border-right: 1px solid var(--w-line); border-top: 2px solid transparent; color: var(--w-dim); }
+.space-writing .w-tab[aria-selected="true"] { border-top-color: var(--w-blue); background: var(--w-bg); color: #fff; }
+.space-writing .w-tabname { min-width: 0; display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 4px 0 12px; }
+.space-writing .w-tabname span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-writing .w-tabname .w-ic { width: 15px; height: 15px; }
+.space-writing .w-tab .w-tool { width: 22px; height: 22px; opacity: 0; }
+.space-writing .w-tab .w-tool .w-ic { width: 14px; height: 14px; }
+.space-writing .w-tab:is(:hover, [aria-selected="true"]) .w-tool { opacity: 1; }
+.space-writing .w-main { flex: 1; position: relative; min-height: 0; display: flex; flex-direction: column; }
+.space-writing .w-toolbar { flex: none; display: flex; align-items: center; gap: 2px; height: 38px; padding: 0 14px; border-bottom: 1px solid var(--w-line); }
+.space-writing .w-sep { width: 1px; height: 16px; margin: 0 7px; background: #444; }
+.space-writing .w-pagescroll { flex: 1; min-height: 0; overflow-y: auto; }
+.space-writing .w-page { position: relative; display: flex; flex-direction: column; width: min(100%, 800px); min-height: 100%; margin: 0 auto; padding: 20px 40px 30cqh 62px; }
+.space-writing .w-two .w-toolbar { height: 36px; }
+.space-writing .w-two .w-page { width: min(100%, 960px); }
+.space-writing .w-two .w-parttitle { margin-top: 18px; font-size: 28px; }
+.space-writing .w-nav { display: flex; align-items: center; gap: 4px; margin-left: -8px; color: var(--w-dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+.space-writing .w-parttitle { width: 100%; margin: 8px 0 18px; padding: 0; border: 0; outline: 0; background: none; color: #fff; font: 700 24px/1.4 var(--w-font); }
+/* 문단 번호. 코드 편집기의 줄 번호처럼 */
+.space-writing .w-page .w-body { counter-reset: line; }
+.space-writing .w-page .w-body > * { position: relative; counter-increment: line; }
+.space-writing .w-page .w-body > *::before { content: counter(line); position: absolute; left: -52px; width: 32px; text-align: right; font: 400 12px/1 var(--w-ui); top: 11px; color: #5d5d5d; pointer-events: none; user-select: none; }
+.space-writing .w-page .w-body > blockquote::before { left: -55px; }
+
+.space-writing .w-notes { position: absolute; inset: 0; pointer-events: none; }
+.space-writing .w-note { position: absolute; left: 62px; right: 40px; display: flex; align-items: flex-start; gap: 8px; padding: 6px 6px 6px 10px; border-left: 2px solid var(--w-red); border-radius: 0 5px 5px 0; background: #2b2322; color: var(--w-red); line-height: 1.6; pointer-events: auto; }
+.space-writing .w-note > .w-ic { width: 15px; height: 15px; margin-top: 3px; }
+.space-writing .w-notetext { flex: 1; min-width: 0; display: grid; gap: 5px; word-break: break-word; white-space: pre-wrap; }
+.space-writing .w-notetext textarea { field-sizing: content; resize: none; }
+.space-writing .w-fix { color: #89d185; }
+.space-writing .w-notetools { display: flex; color: var(--w-ink); }
+.space-writing .w-notetools .w-tool { width: 26px; }
+.space-writing .w-notetools .w-ic { width: 15px; height: 15px; }
+.space-writing .w-buttons { display: flex; justify-content: flex-end; gap: 6px; }
+
+.space-writing .w-itempage { gap: 4px; }
+.space-writing .w-itempage > .w-chips > .w-danger { margin-left: auto; align-self: center; }
+.space-writing .w-itemtext { field-sizing: content; width: 100%; min-height: 160px; padding: 0 0 20px; border: 0; outline: 0; resize: none; background: none; color: var(--w-ink); font-family: var(--w-font) !important; font-size: 16px; line-height: 1.85; }
+.space-writing .w-itempage .w-group { padding: 12px 0; border-top: 1px solid var(--w-line); }
+.space-writing .w-relation { display: flex; align-items: center; gap: 8px; }
+.space-writing .w-relation .w-link { align-self: center; }
+.space-writing select.w-input { width: 200px; }
+.space-writing .w-blank { flex: 1; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--w-dim); }
+.space-writing .w-blank > .w-ic { width: 60px; height: 60px; opacity: .4; }
+
+.space-writing .w-righttabs { flex: none; overflow-x: auto; scrollbar-width: none; display: flex; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--w-line); }
+.space-writing .w-righttabs button { flex: none; padding: 0 10px; border-bottom: 1px solid transparent; color: var(--w-dim); white-space: nowrap; }
+.space-writing .w-righttabs button:hover { color: #fff; }
+.space-writing .w-righttabs [aria-selected="true"] { color: #fff; border-bottom-color: var(--w-blue); }
+.space-writing .w-rightbody { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 12px; }
+.space-writing .w-rightbody > * { flex: none; }
+.space-writing .w-ai { display: grid; justify-items: center; gap: 12px; padding: 12cqh 14px; text-align: center; color: var(--w-dim); line-height: 1.7; word-break: keep-all; }
+.space-writing .w-ai .w-ic { width: 32px; height: 32px; }
+
+/* ── 작은 창, 알림, 켜지는 화면 ── */
+.space-writing .w-dialog { width: min(400px, 88%); padding: 20px; border: 1px solid #454545; border-radius: 6px; background: #252526; color: var(--w-ink); box-shadow: 0 12px 40px #000b; font-family: var(--w-ui); font-size: 13px; }
+.space-writing .w-dialog::backdrop { background: #0006; }
+.space-writing .w-dialog form { display: grid; gap: 12px; }
+.space-writing .w-dialog b { font-size: 15px; }
+.space-writing .w-dialog p { line-height: 1.65; color: #b9b9b9; word-break: keep-all; }
+.space-writing .w-quick { width: min(520px, 88%); margin-top: 12vh; padding: 8px; }
+.space-writing .w-quick form { gap: 8px; }
+.space-writing .w-quick small { padding: 0 4px 3px; }
+.space-writing .w-toast { position: absolute; z-index: 30; right: 18px; bottom: 42px; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 6px 8px 6px 14px; border: 1px solid #454545; border-radius: 6px; background: #252526; box-shadow: 0 8px 26px #000a; animation: w-up .2s; }
+.space-writing .w-toast > .w-ic { color: #4daafc; }
+.space-writing .w-toast span { padding-right: 8px; }
+.space-writing .w-launch { position: absolute; inset: 0; z-index: 40; display: grid; place-content: center; justify-items: center; gap: 16px; background: var(--w-side); pointer-events: none; animation: w-gone .25s var(--time) forwards; }
+.space-writing .w-launch .w-ic { width: 64px; height: 64px; padding: 14px; border-radius: 16px; background: var(--w-blue); color: #fff; animation: w-pop .4s cubic-bezier(.2, 1.3, .4, 1); }
+.space-writing .w-launch b { font-size: 17px; }
+.space-writing .w-load { width: 120px; height: 2px; overflow: hidden; background: #333; }
+.space-writing .w-load::before { content: ''; display: block; height: 100%; background: var(--w-blue); animation: w-fill var(--time) ease-out; }
+@keyframes w-up { from { opacity: 0; translate: 0 10px; } }
+@keyframes w-pop { from { opacity: 0; scale: .7; } }
+@keyframes w-gone { to { opacity: 0; } }
+@keyframes w-fill { from { width: 0; } }

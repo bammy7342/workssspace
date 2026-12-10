@@ -1,7 +1,8 @@
 // 저장. ctx.store만 씀
 // list      = [{ id, type, title, folder, tags, font, at, made, chars, peek }]   글 목록
-// doc:<id>  = [{ id, title, html }]                    글 내용. 긴 글은 챕터마다 하나, 나머지는 하나뿐
+// doc:<id>  = [{ id, title, html, notes }]             글 내용. 긴 글은 챕터마다 하나, 나머지는 하나뿐. notes = 첨삭 [{ id, text, fix }]
 // old:<id>  = [{ at, chars, title, type, parts }]      지난 버전 (최근 것이 앞)
+// world:<id> = 긴 글의 세계, ui:<id> = 열어 둔 탭과 칸 너비
 // folders   = [이름]    goal = 하루 목표    days = { '2026-12-10': 글자 수 }
 import { config } from './config.js';
 import { toText, count, esc } from './text.js';
@@ -22,6 +23,12 @@ export function createData(store) {
 
   return {
     list, patch, doc, olds, folders,
+    // 긴 글의 세계: items = [{ id, kind, name, text, x, y }], links = [{ id, a, b, label }]
+    world: async id => ({ items: [], links: [], ...await store.get('world:' + id, {}) }),
+    saveWorld: (id, w) => store.set('world:' + id, w),
+    // 화면 상태 (고른 카테고리, 열어 둔 탭, 칸 너비)
+    ui: (key, def) => store.get('ui:' + key, def),
+    setUi: (key, v) => store.set('ui:' + key, v),
     find: async id => (await list()).find(p => p.id === id),
     async create({ type, plan, folder }) {
       const p = { id: uid(), type, title: '', folder: folder ?? null, tags: [], font: config.font, at: Date.now(), made: Date.now(), chars: 0, peek: '' };
@@ -37,11 +44,13 @@ export function createData(store) {
     },
     // 지운 글을 그대로 돌려줌 (되돌리기용)
     async remove(id) {
-      const kept = { p: await this.find(id), doc: await doc(id), old: await olds(id) };
+      const kept = { p: await this.find(id), doc: await doc(id), old: await olds(id), world: await store.get('world:' + id, null), ui: await store.get('ui:' + id, null) };
       await change(all => all.filter(p => p.id !== id));
-      await store.del('doc:' + id); await store.del('old:' + id);
+      for (const k of ['doc:', 'old:', 'world:', 'ui:']) await store.del(k + id);
       return async () => {
         await store.set('doc:' + id, kept.doc); await store.set('old:' + id, kept.old);
+        if (kept.world) await store.set('world:' + id, kept.world);
+        if (kept.ui) await store.set('ui:' + id, kept.ui);
         await change(all => [...all, kept.p]);
       };
     },

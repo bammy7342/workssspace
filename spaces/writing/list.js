@@ -1,37 +1,23 @@
-// 글 목록 화면: 새 글, 찾기, 폴더, 태그
+// 첫 화면: 카테고리(짧은 글, 긴 글, 정리하는 글), 글 찾기, 폴더, 태그
 import { config } from './config.js';
 import { toText } from './text.js';
 import { when, nameOf, num } from './data.js';
+import { titleBar } from './ui.js';
+import { chip, goalButton, removePiece } from './panels.js';
 
-let pick = { folder: null, tag: null };      // 글을 쓰고 돌아와도 고른 폴더 그대로
+const pick = { type: null, folder: null, tag: null };      // 글을 쓰고 돌아와도 고른 그대로
 
-// 오늘 쓴 글자. 누르면 목표 바꾸기
-export async function goalButton(ctx, data, cls = '') {
-  const { h } = ctx;
-  const label = h('span'), bar = h('i.w-bar', {}, h('i'));
-  const set = async n => {
-    const goal = await data.goal(), now = n ?? await data.todayCount();
-    label.textContent = `오늘 ${num(now)} / ${num(goal)}자`;
-    bar.firstChild.style.width = Math.min(100, now / goal * 100) + '%';
-    el.classList.toggle('done', now >= goal);
-  };
-  const el = h('button.w-goal' + cls, { title: '눌러서 하루 목표 바꾸기', onclick: async () => {
-    const v = await ctx.ask('하루 목표 (글자)', { value: String(await data.goal()), ok: '저장' });
-    const n = parseInt(v?.replace(/[^0-9]/g, ''), 10);
-    if (n > 0) { await data.setGoal(n); set(); }
-  } }, label, bar);
-  await set();
-  return Object.assign(el, { set });
-}
-
-export async function renderList(root, ctx, data) {
-  const { h } = ctx;
+export async function renderList(root, app, data) {
+  const { h, ic } = app;
+  pick.type ??= await data.ui('cat', 'short');
   let all = await data.list(), folders = await data.folders(), texts = null, word = '';
   if (pick.folder && !folders.includes(pick.folder)) pick.folder = null;
 
+  const cats = h('div.w-cats', { role: 'group', 'aria-label': '글 종류' });
   const chips = h('div.w-chips', { role: 'group', 'aria-label': '폴더와 태그' });
-  const cards = h('div.w-cards');
-  const search = h('input', { placeholder: '글 찾기', 'aria-label': '글 찾기', type: 'search' });
+  const rows = h('div.w-rows');
+  const total = h('span');
+  const search = h('input', { placeholder: '글 찾기 (내용까지)', 'aria-label': '글 찾기', type: 'search' });
   // 글 속까지 찾으려고 처음 찾을 때 내용을 한 번 읽어 둠
   const readAll = async () => {
     const t = {};
@@ -41,73 +27,68 @@ export async function renderList(root, ctx, data) {
   search.addEventListener('input', async () => {
     word = search.value.trim().toLowerCase();
     if (word && !texts) await readAll();
-    drawCards();
+    draw();
   });
 
-  // ── 새 글 고르기 ──
-  const menu = h('div.w-new.w-glass', { hidden: '' });
-  const open = async o => { const p = await data.create({ ...o, folder: pick.folder }); ctx.go(p.id); };
-  const kinds = () => menu.replaceChildren(...Object.entries(config.types).map(([type, t]) =>
-    h('button', { onclick: () => type === 'plan' ? plans() : open({ type }) }, h('i', { icon: t.icon }), h('b', { text: t.name }), h('small', { text: t.note }))));
-  const plans = () => {
-    menu.replaceChildren(h('button.w-back', { onclick: kinds }, h('i', { icon: 'prev' }), h('b', { text: '틀 고르기' })),
-      ...config.plans.map(plan => h('button', { onclick: () => open({ type: 'plan', plan }) }, h('b', { text: plan.name }), h('small', { text: plan.heads.join(', ') }))));
-    menu.firstChild.focus();
-  };
-  const add = h('button.solid', { text: '새 글', 'aria-expanded': 'false', onclick: () => show(menu.hidden) });
-  const show = on => { menu.hidden = !on; add.setAttribute('aria-expanded', String(on)); if (on) kinds(); };
-  const away = e => { if (!e.target.isConnected || menu.contains(e.target) || add.contains(e.target)) return; show(false); };
+  // ── 새 글. 정리하는 글만 틀을 고름 ──
+  const open = async o => { const p = await data.create({ ...o, folder: pick.folder }); app.go(p.id); };
+  const menu = h('div.w-drop', { hidden: '' }, ...config.plans.map(plan =>
+    h('button', { onclick: () => open({ type: 'plan', plan }) }, h('b', { text: plan.name }), h('small', { text: plan.heads.join(', ') }))));
+  const addText = h('span');
+  const add = h('button.w-btn.main', { 'aria-expanded': 'false', onclick: () => pick.type === 'plan' ? show(menu.hidden) : open({ type: pick.type }) }, ic('plus'), addText);
+  const show = on => { menu.hidden = !on; add.setAttribute('aria-expanded', String(on)); };
+  const away = e => { if (!menu.contains(e.target) && !add.contains(e.target)) show(false); };
   const esc = e => { if (e.key === 'Escape') show(false); };
   document.addEventListener('pointerdown', away);
   document.addEventListener('keydown', esc);
 
-  const chip = (text, on, onclick) => h('button.chip', { text, 'aria-pressed': String(on), onclick });
-  function drawChips() {
-    const tags = [...new Set(all.flatMap(p => p.tags))].sort();
+  function drawCats() {
+    cats.replaceChildren(...Object.entries(config.types).map(([k, t]) =>
+      h('button.w-cat', { 'aria-pressed': String(pick.type === k), onclick: () => { pick.type = k; pick.tag = null; data.setUi('cat', k); show(false); draw(); } },
+        ic(t.icon), h('b', { text: t.name }), h('small', { text: t.note }), h('span.w-num', { text: num(all.filter(p => p.type === k).length) }))));
+    addText.textContent = `새 ${config.types[pick.type].name}`;
+  }
+  function drawChips(here) {
+    const tags = [...new Set(here.flatMap(p => p.tags))].sort();
     if (pick.tag && !tags.includes(pick.tag)) pick.tag = null;
     chips.replaceChildren(
-      chip('전체', !pick.folder && !pick.tag, () => { pick = { folder: null, tag: null }; draw(); }),
-      ...folders.map(f => chip(f, pick.folder === f, () => { pick.folder = pick.folder === f ? null : f; draw(); })),
-      h('button.chip.w-quiet', { text: '+ 폴더', onclick: async () => {
-        const name = await ctx.ask('새 폴더', { hint: '폴더 이름' });
+      chip(app, '전체', !pick.folder && !pick.tag, () => { pick.folder = pick.tag = null; draw(); }),
+      ...folders.map(f => chip(app, f, pick.folder === f, () => { pick.folder = pick.folder === f ? null : f; draw(); })),
+      ...tags.map(t => chip(app, '#' + t, pick.tag === t, () => { pick.tag = pick.tag === t ? null : t; draw(); })),
+      h('button.w-chip.w-quiet', { text: '+ 폴더', onclick: async () => {
+        const name = await app.ask('새 폴더', { hint: '폴더 이름', max: 30 });
         if (name) { await data.addFolder(name); pick.folder = name; reload(); }
       } }),
-      ...(tags.length ? [h('i.w-gap')] : []),
-      ...tags.map(t => chip('#' + t, pick.tag === t, () => { pick.tag = pick.tag === t ? null : t; draw(); })),
       ...(pick.folder ? [h('span.w-folder-tools', {},
-        h('button', { text: '이름 바꾸기', onclick: async () => {
-          const name = await ctx.ask('폴더 이름', { value: pick.folder, ok: '저장' });
+        h('button.w-link', { text: '이름 바꾸기', onclick: async () => {
+          const name = await app.ask('폴더 이름', { value: pick.folder, ok: '저장', max: 30 });
           if (name) { await data.renameFolder(pick.folder, name); pick.folder = name; reload(); }
         } }),
-        h('button', { text: '폴더 지우기', onclick: async () => {
-          if (await ctx.sure(`'${pick.folder}' 폴더를 지울까요?`, '안에 있는 글은 그대로 남아요.')) { await data.dropFolder(pick.folder); pick.folder = null; reload(); }
+        h('button.w-link', { text: '폴더 지우기', onclick: async () => {
+          if (await app.sure(`'${pick.folder}' 폴더를 지울까요?`, '안에 있는 글은 그대로 남아요.')) { await data.dropFolder(pick.folder); pick.folder = null; reload(); }
         } }))] : []));
   }
-  function drawCards() {
-    const show = all.filter(p => (!pick.folder || p.folder === pick.folder) && (!pick.tag || p.tags.includes(pick.tag))
-      && (!word || [p.title, p.folder, ...p.tags, texts?.[p.id]].some(t => t?.toLowerCase().includes(word))));
-    cards.replaceChildren(...show.map(p => h('article.w-card', {},
-      h('button.w-open', { onclick: () => ctx.go(p.id) },
+  function draw() {
+    const here = all.filter(p => p.type === pick.type);
+    drawCats(); drawChips(here);
+    // 찾을 때는 카테고리와 상관없이 모든 글에서
+    const found = word ? all.filter(p => [p.title, p.folder, ...p.tags, texts?.[p.id]].some(t => t?.toLowerCase().includes(word)))
+      : here.filter(p => (!pick.folder || p.folder === pick.folder) && (!pick.tag || p.tags.includes(pick.tag)));
+    rows.replaceChildren(...found.map(p => h('article.w-line', {},
+      h('button.w-open', { onclick: () => app.go(p.id) }, ic(config.types[p.type].icon),
         h('b', { text: nameOf(p) }), h('span', { text: p.peek || '아직 내용이 없어요' }),
-        h('small', { text: [config.types[p.type].name, num(p.chars) + '자', when(p.at)].join('  ·  ') }),
-        p.folder || p.tags.length ? h('small', { text: [p.folder, ...p.tags.map(t => '#' + t)].filter(Boolean).join('  ') }) : null),
-      h('button.round.w-del', { icon: 'trash', 'aria-label': `${nameOf(p)} 지우기`, title: '지우기', onclick: () => removePiece(ctx, data, p, reload) }))));
-    if (!show.length) cards.append(h('p.w-empty', { text: word ? '찾는 글이 없어요' : all.length ? '여기에는 아직 글이 없어요' : '첫 글을 써 볼까요? 새 글을 눌러 시작하세요' }));
+        h('em', { text: [p.folder, ...p.tags.map(t => '#' + t)].filter(Boolean).join('  ') }),
+        h('small', { text: num(p.chars) + '자' }), h('small', { text: when(p.at) })),
+      app.tool('trash', `${nameOf(p)} 지우기`, () => removePiece(app, data, p, reload)))));
+    if (!found.length) rows.append(h('p.w-empty', { text: word ? '찾는 글이 없어요' : here.length ? '여기에는 아직 글이 없어요' : `아직 ${config.types[pick.type].name}이 없어요. 위의 '새 ${config.types[pick.type].name}'을 눌러 시작하세요` }));
+    total.textContent = `글 ${num(all.length)}개`;
   }
-  const draw = () => { drawChips(); drawCards(); };
-  const reload = async () => { all = await data.list(); folders = await data.folders(); texts = null; if (word) await readAll(); if (cards.isConnected) draw(); };
+  const reload = async () => { all = await data.list(); folders = await data.folders(); texts = null; if (word) await readAll(); if (rows.isConnected) draw(); };
   draw();
 
-  root.replaceChildren(h('div.w-list', {},
-    h('header.w-head', {}, h('h1', { text: ctx.title }), await goalButton(ctx, data),
-      h('label.w-search', {}, h('i', { icon: 'search' }), search), h('div.w-add', {}, add, menu)),
-    chips, cards));
+  root.replaceChildren(h('div.w-frame', {}, titleBar(app, '시작'),
+    h('main.w-home', {}, h('div.w-homein', {}, cats,
+      h('div.w-bar-row', {}, h('label.w-search', {}, ic('search'), search), h('div.w-add', {}, add, menu)), chips, rows)),
+    h('footer.w-status', {}, total, await goalButton(app, data))));
   return () => { document.removeEventListener('pointerdown', away); document.removeEventListener('keydown', esc); };
-}
-
-export async function removePiece(ctx, data, p, after) {
-  if (!await ctx.sure(`'${nameOf(p)}' 글을 지울까요?`, '지난 버전도 같이 지워져요.')) return;
-  const undo = await data.remove(p.id);
-  after();
-  ctx.toast('글을 지웠어요', '되돌리기', async () => { await undo(); after(); });
 }

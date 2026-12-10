@@ -5,27 +5,14 @@
 //   draw(box, data, save)  내용 그리기. data = 이 위젯에 저장된 값, save(값) = 저장
 //                          정리할 게 있으면 함수를 돌려줌
 import { config } from './config.js';
-import { h, toast } from './dom.js';
+import { h } from './dom.js';
+import { photoInput } from './photo.js';
 import { openPanel, when } from './memo-panel.js';
 import { listTopics } from './topics.js';
 import { tint } from './registry.js';
 import { memos, label, isEmpty, enterTo } from './memo-data.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
-
-// 사진을 작게 줄여 글자(data URL)로 바꿈. 저장 공간이 약 5MB라서 꼭 줄여야 함
-async function shrink(file, max = 1000) {
-  const img = await createImageBitmap(file);
-  const k = Math.min(1, max / Math.max(img.width, img.height));
-  const c = h('canvas');
-  c.width = Math.round(img.width * k);
-  c.height = Math.round(img.height * k);
-  const g = c.getContext('2d');
-  g.fillStyle = '#fff';
-  g.fillRect(0, 0, c.width, c.height);
-  g.drawImage(img, 0, 0, c.width, c.height);
-  return c.toDataURL('image/jpeg', .8);
-}
 
 export const widgets = {
   clock: {
@@ -47,7 +34,7 @@ export const widgets = {
   photo: {
     name: '사진', size: 'l', look: 'photo',
     draw(box, data, save) {
-      const file = h('input', { type: 'file', accept: 'image/*', hidden: '' });
+      const file = photoInput(async src => { if (await save(src)) show(src); });
       const pick = h('button.photo-pick', { icon: 'photo', onclick: () => file.click() });
       const label = h('span');
       pick.append(label);
@@ -57,14 +44,6 @@ export const widgets = {
         label.textContent = src ? '바꾸기' : '사진 고르기';
         if (src) { img.src = src; box.prepend(img); }
       };
-      file.addEventListener('change', async () => {
-        const f = file.files[0];
-        file.value = '';
-        if (!f) return;
-        let src;
-        try { src = await shrink(f); } catch { toast('이 사진은 열 수 없어요. JPG나 PNG로 골라 주세요'); return; }
-        if (await save(src)) show(src);
-      });
       box.append(pick, file);
       show(data);
     },

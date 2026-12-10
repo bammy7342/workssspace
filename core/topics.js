@@ -23,3 +23,7 @@ export const listTopics = async () => {
 };
 export const setTopicIcon = async (id, icon) => store.set('pageIcons', { ...(await store.get('pageIcons', {})), [id]: icon });
 export const findTopic = async id => (await listTopics()).find(t => t.id === id);
+
+// 사용자가 카드에 고른 사진 (data URL). 없으면 null. src가 null이면 처음 사진으로
+export const coverOf = id => store.get('cover:' + id, null);
+export const setCover = (id, src) => src ? store.set('cover:' + id, src) : store.del('cover:' + id);

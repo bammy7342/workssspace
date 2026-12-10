@@ -16,7 +16,7 @@
 | 글꼴 목록 / 처음 글꼴 | `core/fonts.js`, `core/fonts.css` / `core/config.js`의 `font` |
 | 밝게/어둡게 색 / 처음 테마 | `core/core.css` 맨 위 `:root`와 `[data-theme="dark"]` / `core/config.js`의 `theme`. 새 화면은 색을 직접 쓰지 말고 이 변수로 |
 | 주제 색 (내 주제 위젯) | `core/registry.js`의 `PALETTE` |
-| 아이디어 카드 사진 (지금은 예제), 크기 | `core/registry.js`의 `photo`, `core/core.css`의 `--cover-w` |
+| 아이디어 카드 사진, 크기 | 사진은 `core/config.js`의 `covers`(파일은 `assets/covers`), 어느 페이지에 쓸지와 물들일 색은 `core/registry.js`의 `photo`, 크기는 `core/core.css`의 `--cover-w`. 앱에서 카드의 카메라 버튼으로 바꾼 사진은 `ws:_core:cover:<id>`이고 그게 먼저 |
 | 떠 있는 유리(컨트롤 버튼, 컨트롤 센터, 포스트잇)의 투명도 | `core/core.css`의 `--float` 변수들. 새로 띄우는 것도 같은 변수를 씀 |
 | 컨트롤 센터 기능 추가 | `core/memo-panel.js`의 `tiles` |
 | 위젯 종류 | `core/widgets.js`의 `widgets` |
@@ -46,14 +46,17 @@ core/                 메인. 공간의 내부는 모름
   fonts.js, fonts.css 고를 수 있는 글꼴 8개와 글꼴 파일. 고른 것은 `ws:_core:font`
   theme.js            밝게 / 어둡게. 고른 것은 `ws:_core:theme` (index.html이 켤 때 먼저 읽어 번쩍임을 막음)
   scene.js            배경 풍경. 목록은 config의 `backgrounds`, 고른 것은 `ws:_core:scene`
-  draft.js            틀만 있는 화면 (설정)
+  settings.js         설정: 백업 저장, 백업 불러오기
+  backup.js           백업 파일 만들기·읽기 (ws: 로 시작하는 것 전부)
+  draft.js            아직 안 만든 메뉴 화면의 틀
   tools.js            컨트롤 버튼 (모든 화면). ideapage 안에서는 뒤로가기와 같이 숨어 있다가 커서가 가까이 오면 나옴, 옮기면 늘 보임. 꾹 눌러 옮긴 자리는 `ws:_core:toolsPos`
   memo-data.js        메모와 포스트잇 저장 (목록 두 개)
   memo-panel.js       컨트롤 센터 팝업: 첫 화면(tiles), 메모, 포스트잇
   stickies.js         화면에 붙이는 포스트잇
   registry.js         맞춤 공간 목록, 표지 색
   topics.js           바퀴에 올라가는 주제 = 맞춤 공간 + 앱에서 만든 주제
-  icon-picker.js      페이지 그림 고르는 작은 창
+  icon-picker.js      누른 것 옆에 뜨는 작은 창 (페이지 그림 고르기, 짧은 메뉴)
+  photo.js            내 사진 고르기. 줄이고 잘라서 저장 (사진 위젯, 아이디어 카드)
   ctx.js              공간에 빌려주는 기능
   store.js            저장소 고르기 → store.local.js
   dom.js, icons.js    화면 만들기 도우미
@@ -62,7 +65,7 @@ spaces/
   writing/            ex 글쓰기툴 (바퀴의 첫 카드)
   _basic/             아직 안 만든 ideapage가 같이 쓰는 빈 화면
   <id>/               맞춤 공간 (안쪽 구조는 자유)
-assets/fonts, assets/scenes
+assets/fonts, assets/scenes, assets/covers
 ```
 
 - `core/`는 `spaces/` 파일을 import하지 않음. 예외는 `registry.js`의 동적 import
@@ -76,7 +79,7 @@ assets/fonts, assets/scenes
 | `#/ideas` | 아이디어 (바퀴). |
 | `#/board` | 홈에서 대시보드가 올라온 상태. 위젯 목록 `ws:_core:board3` (내 페이지를 한 번 올렸는지 `boardPages`), 위젯 내용 `ws:_core:card:<id>` |
 | `#/profile` | 프로필 화면. 이름·소개만 저장 `ws:_core:profile`, 나머지는 예제 |
-| `#/custom` `#/settings` | 아직 틀만 있음 |
+| `#/custom` `#/settings` | 커스텀(테마, 배경, 글꼴), 설정(백업) |
 | `#/s/<id>/<path>` | 주제 공간. 없는 id면 아이디어로. 뒤로가기는 안쪽(path)이면 그 공간의 첫 화면, 첫 화면이면 아이디어로 |
 
 틀만 있는 화면을 실제로 만들 때: 그리는 함수를 만들어 `shell.js`의 `pages`에 연결.
@@ -109,9 +112,16 @@ React 공간은 `mount`에서 `createRoot(root).render(...)`, `unmount`에서 �
 
 ### 글쓰기툴 (`spaces/writing/`, id는 `ideacard-1`)
 
-- `config.js` 바꿀 값(하루 목표, 글 종류, 틀, 지난 버전 수) / `data.js` 저장 / `text.js` 글 내용 다루기(저장할 때 정해 둔 태그만 남김) / `list.js` 글 목록 / `editor.js` 글 쓰기 / `export.js` 내보내기
-- 주소: `#/s/ideacard-1` = 글 목록, `#/s/ideacard-1/<글 id>` = 글 쓰기
-- 저장 `ws:ideacard-1:` `list`(글 목록), `doc:<글 id>`(내용), `old:<글 id>`(지난 버전 20개), `folders`, `goal`, `days`(날마다 쓴 글자)
+홈페이지와 테마를 맞추지 않는 **독립된 앱**. VS Code 같은 어두운 작업 화면이고, 홈페이지의 테마·글꼴이 바뀌어도 그대로.
+`registry.js`의 `app: { bg, ink }`가 있는 공간은 위쪽 버튼 두 개(뒤로가기, 컨트롤)가 그 앱의 색으로 작게, 늘 보임.
+
+- 첫 화면 `list.js`: 짧은 글 / 긴 글 / 정리하는 글 카테고리
+- 글 쓰는 화면 `studio.js`. 긴 글은 세 칸: 왼쪽 세계·챕터·찾기·내보내기·글 정보 / 가운데 탭(챕터, 세계 항목, 관계도) / 오른쪽 첨삭·메모·지난 버전·AI(자리만)
+- 짧은 글과 정리하는 글은 같은 화면에서 왼쪽만 없는 두 칸(`.w-two`). 내보내기와 글 정보는 오른쪽 위 버튼
+- 같이 쓰는 것: `config.js` 바꿀 값(하루 목표, 글 종류, 틀, 세계 종류와 색, 켜지는 화면 시간) / `ui.js` 그림·작은 창·알림 / `body.js` 본문 쓰는 칸 / `graph.js` 관계도 / `panels.js` 메모·지난 버전·내보내기·글 정보 칸 / `saver.js` 자동 저장 / `data.js` 저장소 / `text.js` 글 내용(저장할 때 정해 둔 태그만 남김) / `export.js` 파일 만들기 / `style.css` 색은 맨 위 변수
+- 주소: `#/s/ideacard-1` = 첫 화면, `#/s/ideacard-1/<글 id>` = 글 쓰기
+- 저장 `ws:ideacard-1:` `list`(글 목록), `doc:<글 id>`(챕터와 첨삭), `world:<글 id>`(세계 항목과 관계), `ui:<글 id>`(열어 둔 탭, 칸 너비), `old:<글 id>`(지난 버전 20개), `folders`, `goal`, `days`(날마다 쓴 글자)
+- 첨삭은 본문에 `<a href="#n-첨삭id">` 밑줄로 남고, 의견은 챕터의 `notes`에. 내보낼 때는 빠짐
 
 ## 5. 메모와 포스트잇
 
@@ -138,4 +148,4 @@ kv( user_id, space, key, value jsonb, updated_at )   기본키 = (user_id, space
 
 ## 7. 다음에 할 것
 
-설정의 백업 → 커스텀(테마·글꼴) → 맞춤 공간 하나씩. 프로필은 나중에 "나의 생각의 지도"로 키움
+맞춤 공간 하나씩. 자동 백업은 따로 만들지 않고, 2단계에서 로그인 + 서버 저장(Supabase)으로. 프로필은 나중에 "나의 생각의 지도"로 키움

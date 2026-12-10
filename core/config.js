@@ -15,6 +15,11 @@ export const config = {
     green: 'assets/scenes/green.jpg',  // 안개 낀 초록 언덕 (사진: Jeremy Cai, CC0)
     sea:   'assets/scenes/sea.jpg',    // 맑은 바닷가 (사진: Paul Jarvis, Unsplash 무료 사진)
   },
+  // 아이디어 카드의 표지 사진 (세로 사진, 가로:세로 = 0.73). 어떤 페이지에 쓸지는 core/registry.js의 photo
+  covers: {
+    writing: 'assets/covers/writing.jpg',  // 나무 책상 위 노트와 펜 (사진: Kira auf der Heide, Unsplash 무료 사진)
+    wall:    'assets/covers/wall.jpg',     // 벽에 비친 풀 그림자. 아직 주제가 없는 페이지 (Unsplash 무료 사진 uWVh-OSEEZo)
+  },
   // 커스텀 > 배경에 나오는 것. 사진을 위 scenes에 넣고 여기에 한 줄
   backgrounds: [
     { id: 'lilac', name: '연보라 언덕', note: '해 질 무렵' },
@@ -48,7 +53,7 @@ export const config = {
   // 아직 틀만 있는 화면. 실제로 만들면 여기서 빼고 core/shell.js의 pages에 연결
   drafts: {
     custom:   { text: '내 취향대로 꾸미는 공간이에요.',   rows: [] },
-    settings: { text: '앱을 관리하는 공간이에요.',        rows: ['백업 저장', '백업 불러오기'] },
+    settings: { text: '앱을 관리하는 공간이에요.',        rows: [] },
   },
 };
 
