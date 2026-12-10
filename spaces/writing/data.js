@@ -1,0 +1,84 @@
+// 저장. ctx.store만 씀
+// list      = [{ id, type, title, folder, tags, font, at, made, chars, peek }]   글 목록
+// doc:<id>  = [{ id, title, html }]                    글 내용. 긴 글은 챕터마다 하나, 나머지는 하나뿐
+// old:<id>  = [{ at, chars, title, type, parts }]      지난 버전 (최근 것이 앞)
+// folders   = [이름]    goal = 하루 목표    days = { '2026-12-10': 글자 수 }
+import { config } from './config.js';
+import { toText, count, esc } from './text.js';
+
+export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+export const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
+export const newPart = (title = '', html = '') => ({ id: uid(), title, html });
+
+export function createData(store) {
+  let line = Promise.resolve();      // 목록을 고치는 일은 차례로 (서로 덮어쓰지 않게)
+  const inLine = fn => (line = line.then(fn, fn));
+  const list = async () => (await store.get('list', [])).sort((a, b) => b.at - a.at);
+  const change = fn => inLine(async () => store.set('list', fn(await store.get('list', []))));
+  const patch = (id, props) => change(all => all.map(p => p.id === id ? { ...p, ...props } : p));
+  const doc = async id => { const d = await store.get('doc:' + id, null); return d?.length ? d : [newPart()]; };
+  const olds = id => store.get('old:' + id, []);
+  const folders = () => store.get('folders', []);
+
+  return {
+    list, patch, doc, olds, folders,
+    find: async id => (await list()).find(p => p.id === id),
+    async create({ type, plan, folder }) {
+      const p = { id: uid(), type, title: '', folder: folder ?? null, tags: [], font: config.font, at: Date.now(), made: Date.now(), chars: 0, peek: '' };
+      await store.set('doc:' + p.id, [newPart('', plan ? plan.heads.map(t => `<h2>${esc(t)}</h2><p><br></p>`).join('') : '')]);
+      await change(all => [...all, p]);
+      return p;
+    },
+    async save(id, { title, parts }) {
+      await store.set('doc:' + id, parts);
+      const chars = count(parts);
+      await patch(id, { title, chars, at: Date.now(), peek: parts.map(p => toText(p.html)).join(' ').replace(/\s+/g, ' ').trim().slice(0, 140) });
+      return chars;
+    },
+    // 지운 글을 그대로 돌려줌 (되돌리기용)
+    async remove(id) {
+      const kept = { p: await this.find(id), doc: await doc(id), old: await olds(id) };
+      await change(all => all.filter(p => p.id !== id));
+      await store.del('doc:' + id); await store.del('old:' + id);
+      return async () => {
+        await store.set('doc:' + id, kept.doc); await store.set('old:' + id, kept.old);
+        await change(all => [...all, kept.p]);
+      };
+    },
+    // 지난 버전 남기기. 바로 앞 버전과 같거나 빈 글이면 안 남김
+    async keep(id, { title, type, parts }) {
+      const chars = count(parts);
+      const all = await olds(id);
+      const same = all[0] && JSON.stringify([all[0].title, all[0].parts]) === JSON.stringify([title, parts]);
+      if (!chars || same) return;
+      await store.set('old:' + id, [{ at: Date.now(), chars, title, type, parts: structuredClone(parts) }, ...all].slice(0, config.versions));
+    },
+    async addFolder(name) { const all = await folders(); if (!all.includes(name)) await store.set('folders', [...all, name]); },
+    async renameFolder(a, b) {
+      await store.set('folders', [...new Set((await folders()).map(f => f === a ? b : f))]);
+      await change(all => all.map(p => p.folder === a ? { ...p, folder: b } : p));
+    },
+    async dropFolder(name) {      // 안의 글은 남김
+      await store.set('folders', (await folders()).filter(f => f !== name));
+      await change(all => all.map(p => p.folder === name ? { ...p, folder: null } : p));
+    },
+    goal: () => store.get('goal', config.goal),
+    setGoal: n => store.set('goal', n),
+    todayCount: async () => (await store.get('days', {}))[today()] ?? 0,
+    async addToday(n) {
+      const days = await store.get('days', {}), d = today();
+      days[d] = Math.max(0, (days[d] ?? 0) + n);
+      await store.set('days', days);
+      return days[d];
+    },
+  };
+}
+
+export function when(at) {
+  const d = new Date(at), now = new Date();
+  const time = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  if (d.toDateString() === now.toDateString()) return time;
+  return (d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + '년 ') + `${d.getMonth() + 1}월 ${d.getDate()}일`;
+}
+export const nameOf = p => p.title.trim() || p.peek.slice(0, 24) || '제목 없음';
+export const num = n => n.toLocaleString('ko-KR');

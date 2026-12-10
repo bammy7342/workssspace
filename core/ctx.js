@@ -1,26 +1,47 @@
+import { config } from './config.js';
 import { createStore } from './store.js';
+import { h, ask, sure, toast } from './dom.js';
+import { fonts, stack } from './fonts.js';
+import { openPanel } from './memo-panel.js';
+import { memos } from './memo-data.js';
 
 // 셸이 공간에 빌려주는 것. 공간은 이것만 사용
-export function createCtx(id, path) {
+export function createCtx(def, path) {
+  const { id } = def;
   const routeFns = [];
-  const links = [];
+  const offs = [];
   const ctx = {
     id,
+    title: def.title,
+    names: config.names,   // 앱 전체에서 같이 쓰는 이름
     path,
     store: createStore(id),
     go: (p = '') => { location.hash = `#/s/${id}${p ? '/' + p : ''}`; },
-    back: () => { location.hash = '#/'; },
+    back: () => { location.hash = '#/ideas'; },
     onRoute: fn => { routeFns.push(fn); },
     loadCss: url => {
       const l = document.createElement('link');
       l.rel = 'stylesheet';
       l.href = url;
       document.head.append(l);
-      links.push(l);
+      offs.push(() => l.remove());
+    },
+    h,         // 화면 만들기 도우미. ctx.h('button.이름', { text, icon, onclick }, 자식...)
+    toast,     // ctx.toast('알림', '되돌리기', 함수)
+    fonts: fonts.map(f => ({ id: f.id, name: f.name, css: stack(f) })),     // 고를 수 있는 글꼴
+    fontsCss: new URL('./fonts.css', import.meta.url).href,                // 인쇄할 때 같은 글꼴을 쓰려고
+    ask,       // await ctx.ask('제목', { value, hint, ok }) → 글자 또는 null
+    sure,      // await ctx.sure('제목', '설명', '확인 글씨') → true / false
+    // 이 주제가 붙은 메모. list({ all: true })는 앱의 모든 메모
+    memos: {
+      list: async ({ all = false } = {}) => (await memos.list()).filter(m => all || m.topic === id).map(({ id, title, text, at }) => ({ id, title, text, at })),
+      add: async ({ title = '', text = '' }) => { await memos.add({ title, text, topic: id }); },
+      open: mid => openPanel({ id: mid, topic: id }),
+      onChange: fn => { offs.push(memos.onChange(() => fn())); },
     },
     // 아래 둘은 셸 전용
     _route(p) { ctx.path = p; routeFns.forEach(f => f(p)); },
-    _dispose() { links.forEach(l => l.remove()); routeFns.length = 0; },
+    _dispose() { offs.forEach(f => f()); offs.length = 0; routeFns.length = 0; },
   };
   return ctx;
 }

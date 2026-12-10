@@ -13,5 +13,7 @@ export function createStore(ns) {
     async keys() {
       return Object.keys(localStorage).filter(k => k.startsWith(pre)).map(k => k.slice(pre.length));
     },
+    // 다른 탭에서 이 저장소를 바꿨을 때 알림
+    watch(fn) { addEventListener('storage', e => { if (!e.key || e.key.startsWith(pre)) fn(); }); },
   };
 }

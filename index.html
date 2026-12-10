@@ -3,8 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f0f0f0">
-  <title>나만의 작업공간</title>
+  <meta name="theme-color" content="#e9e9f1">
+  <title>ex works space</title>
+  <script>/* 어둡게를 골랐으면 켤 때 하얗게 번쩍이지 않게 먼저 적용 (나머지는 core/theme.js) */
+    try { if (localStorage.getItem("ws:_core:theme")?.includes("dark")) document.documentElement.dataset.theme = "dark"; } catch {}
+  </script>
+  <link rel="stylesheet" href="core/fonts.css">
   <link rel="stylesheet" href="core/core.css">
 </head>
 <body>

@@ -1,0 +1,141 @@
+/* 글쓰기툴 전용. 색은 core.css의 변수를 써서 밝게/어둡게에 같이 맞음. 이름 앞에 w- */
+.space-writing { inset: 0; padding: 0; overflow: hidden; --w-mark: #ddd3ff; --w-paper: rgb(var(--paper)); }
+:root[data-theme="dark"] .space-writing { --w-mark: #574b85; --w-paper: #232830; }
+.space-writing .space-root { position: absolute; inset: 0; }
+.space-writing .w-glass {
+  background: var(--float); border: 1px solid var(--float-line); box-shadow: var(--float-shadow); color: var(--ink);
+  -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px);
+}
+.space-writing button { font-family: inherit; cursor: pointer; }
+.space-writing small { color: var(--muted); font-size: 13px; }
+.space-writing .w-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.space-writing .w-quiet { color: var(--float-text); background: none; box-shadow: inset 0 0 0 1.5px var(--float-press); }
+.space-writing .w-empty { margin: 8px 0; color: var(--muted); font-size: 15px; word-break: keep-all; }
+.space-writing .w-link { justify-self: start; padding: 7px 13px; border: 0; border-radius: 99px; background: var(--float-press); color: var(--ink); font-size: 14px; }
+.space-writing .w-danger { align-self: flex-start; color: var(--danger); background: none; }
+
+/* ── 글 목록 ── */
+.space-writing .w-list { position: absolute; inset: 0; overflow-y: auto; padding: 76px max(28px, calc(50% - 540px)) 40px; }
+.space-writing .w-head { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.space-writing .w-head h1 { margin: 0 auto 0 0; font: 700 clamp(26px, 5cqh, 42px)/1.2 var(--font-brand); white-space: nowrap; }
+.space-writing .w-search { display: flex; align-items: center; gap: 8px; height: 44px; width: 210px; padding: 0 16px; border-radius: 99px; background: var(--w-paper); box-shadow: var(--shadow); }
+.space-writing .w-search:focus-within { outline: 2px solid rgba(var(--ink-rgb), .45); }
+.space-writing .w-search .icon { width: 18px; height: 18px; }
+.space-writing .w-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: inherit; font-size: 15px; }
+.space-writing .w-add { position: relative; }
+.space-writing .w-add > .solid { height: 44px; white-space: nowrap; }
+.space-writing .w-new { position: absolute; z-index: 5; top: 52px; right: 0; width: 290px; padding: 8px; display: grid; gap: 4px; border-radius: 24px; animation: fade-in .15s; }
+.space-writing .w-new button { display: grid; gap: 3px; padding: 13px 16px; border: 0; border-radius: 17px; background: var(--float-in); color: var(--ink); text-align: left; font-size: 15px; }
+.space-writing .w-new button:has(.icon) { grid-template-columns: 22px 1fr; column-gap: 12px; align-items: center; }
+.space-writing .w-new button:has(.icon) small { grid-column: 2; }
+.space-writing .w-new button:hover { background: var(--paper-hover); }
+.space-writing .w-new .w-back { background: none; }
+.space-writing .w-list > .w-chips { margin-bottom: 18px; }
+.space-writing .w-list > .w-chips .chip:not([aria-pressed="true"], .w-quiet) { background: var(--w-paper); }
+.space-writing .w-gap { width: 1.5px; height: 20px; margin: 0 6px; background: rgba(var(--ink-rgb), .18); }
+.space-writing .w-folder-tools { margin-left: auto; }
+.space-writing .w-folder-tools button { padding: 9px 10px; border: 0; background: none; color: var(--float-text); font-size: 14px; }
+.space-writing .w-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.space-writing .w-cards .w-empty { grid-column: 1 / -1; margin: 14cqh 0; text-align: center; }
+.space-writing .w-card { position: relative; min-width: 0; }
+.space-writing .w-open {
+  width: 100%; height: 100%; min-height: 168px; display: flex; flex-direction: column; gap: 7px; padding: 20px 22px; text-align: left;
+  border: 0; border-radius: 24px; background: var(--w-paper); color: var(--ink); box-shadow: var(--shadow); transition: translate .2s;
+}
+.space-writing .w-card:hover .w-open { translate: 0 -3px; }
+.space-writing .w-open b { max-width: 100%; padding-right: 26px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 19px; }
+.space-writing .w-open span { flex: 1; font-size: 14px; line-height: 1.55; color: var(--float-text); word-break: break-word; }
+.space-writing .w-del { position: absolute; top: 8px; right: 8px; opacity: 0; transition: opacity .2s; }
+.space-writing .w-card:hover .w-del, .space-writing .w-del:focus-visible { opacity: .75; }
+.space-writing .w-del:hover { opacity: 1; background: var(--float-press); }
+.space-writing .w-del .icon { width: 18px; height: 18px; }
+
+.space-writing .w-goal { display: grid; gap: 5px; padding: 5px 10px; border: 0; border-radius: 12px; background: none; color: var(--float-text); font-size: 14px; white-space: nowrap; }
+.space-writing .w-goal:hover { background: var(--float-press); }
+.space-writing .w-bar { display: block; height: 4px; border-radius: 9px; background: rgba(var(--ink-rgb), .13); overflow: hidden; }
+.space-writing .w-bar i { display: block; height: 100%; border-radius: 9px; background: var(--ink); transition: width .4s; }
+
+/* ── 글 쓰기 ── */
+.space-writing .w-write { position: absolute; inset: 0; overflow: hidden; }
+.space-writing .w-scroll { position: absolute; inset: 0; overflow-y: auto; padding: 68px 60px 90px; transition: padding .3s cubic-bezier(.2, .8, .2, 1); }
+.space-writing .w-wide .w-scroll { padding-right: 430px; }
+.space-writing .w-paper {
+  display: flex; flex-direction: column; width: min(100%, 780px); min-height: 100%; margin: 0 auto; padding: 58px clamp(28px, 6cqw, 78px) 60px;
+  border-radius: 28px; background: var(--w-paper); box-shadow: var(--shadow);
+}
+.space-writing .w-paper textarea { field-sizing: content; width: 100%; padding: 0; border: 0; outline: 0; resize: none; overflow: hidden; background: none; color: var(--ink); }
+.space-writing .w-title { font: 700 38px/1.3 var(--font-title) !important; }
+.space-writing .w-part { margin-top: 18px; font: 700 23px/1.4 var(--w-font) !important; }
+.space-writing .w-body {
+  position: relative; flex: 1; margin-top: 24px; min-height: 240px; outline: 0; font-family: var(--w-font); font-size: 18px; line-height: 1.9; color: var(--ink);
+  word-break: keep-all; overflow-wrap: anywhere; cursor: text;
+}
+.space-writing .w-body.empty::before { content: '여기에 글을 써 보세요'; position: absolute; color: var(--muted); pointer-events: none; }
+.space-writing .w-body p { margin: 0 0 .55em; }
+.space-writing .w-body :is(h2, h3) { margin: 1.3em 0 .4em; font-size: 24px; line-height: 1.4; }
+.space-writing .w-body > :first-child { margin-top: 0; }
+.space-writing .w-body blockquote { margin: 1em 0; padding: 2px 0 2px 20px; border-left: 3px solid rgba(var(--ink-rgb), .3); color: var(--float-text); }
+.space-writing .w-body blockquote + blockquote { margin-top: -1em; }
+.space-writing .w-body ul { margin: .4em 0 .8em; padding-left: 1.3em; }
+.space-writing .w-body span[style*="206, 192, 255"] { background-color: var(--w-mark) !important; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.space-writing .w-turn { display: flex; gap: 12px; margin-top: 40px; padding-top: 18px; border-top: 1px solid rgba(var(--ink-rgb), .12); }
+.space-writing .w-turn button { padding: 10px 14px; border: 0; border-radius: 99px; background: none; color: var(--float-text); font-size: 15px; }
+.space-writing .w-turn button:hover { background: var(--float-press); }
+.space-writing .w-right { margin-left: auto; }
+
+.space-writing .w-foot { position: absolute; bottom: 16px; left: 50%; translate: -50%; display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 10px 0 20px; border-radius: 99px; font-size: 14px; white-space: nowrap; transition: left .3s cubic-bezier(.2, .8, .2, 1); }
+.space-writing .w-wide .w-foot { left: calc(50% - 185px); }
+.space-writing .w-state { padding-right: 10px; color: var(--muted); }
+.space-writing .w-state:empty { display: none; }
+
+.space-writing .w-menu { position: absolute; z-index: 12; display: flex; gap: 2px; padding: 5px; border-radius: 99px; animation: fade-in .12s; }
+.space-writing .w-menu button { height: 36px; padding: 0 13px; border: 0; border-radius: 99px; background: none; color: var(--ink); font-size: 15px; white-space: nowrap; }
+.space-writing .w-menu button:hover { background: var(--float-press); }
+.space-writing .w-menu button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.space-writing .w-t-b { font-weight: 700; }
+.space-writing .w-t-u { text-decoration: underline; text-underline-offset: 4px; }
+
+/* 숨어 있다는 표시. 왼쪽 위 선과 같은 모양 */
+.space-writing .w-edge { position: absolute; top: calc(50% - 32px); width: 4px; height: 64px; border-radius: 9px; background: var(--ink); opacity: .28; transition: opacity .2s; pointer-events: none; }
+.space-writing .w-edge-l { left: 5px; }
+.space-writing .w-edge-r { right: 5px; }
+.space-writing .w-l .w-edge-l, .space-writing :is(.w-r, .w-wide) .w-edge-r { opacity: 0; }
+
+.space-writing .w-left { position: absolute; z-index: 8; top: 76px; left: 12px; bottom: 16px; width: 270px; padding: 10px; overflow-y: auto; border-radius: 26px; translate: -20px 0; }
+.space-writing .w-rail { position: absolute; z-index: 9; top: 50%; right: 12px; display: grid; gap: 4px; padding: 6px; border-radius: 99px; translate: 20px -50%; }
+.space-writing :is(.w-left, .w-rail) { opacity: 0; visibility: hidden; transition: opacity .2s, translate .25s cubic-bezier(.2, .8, .2, 1), visibility .2s; }
+.space-writing :is(.w-l .w-left, .w-r .w-rail, .w-wide .w-rail) { opacity: 1; visibility: visible; }
+.space-writing .w-l .w-left { translate: 0; }
+.space-writing :is(.w-r, .w-wide) .w-rail { translate: 0 -50%; }
+.space-writing .w-left h2 { margin: 16px 14px 6px; font-size: 13px; color: var(--muted); }
+.space-writing .w-item { flex: 1; min-width: 0; width: 100%; display: flex; align-items: center; gap: 9px; padding: 10px 14px; border: 0; border-radius: 15px; background: none; color: var(--ink); font-size: 15px; text-align: left; }
+.space-writing .w-item:hover, .space-writing .w-row:hover { background: var(--float-press); }
+.space-writing .w-item span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-writing .w-item .icon { width: 17px; height: 17px; }
+.space-writing .w-all { font-weight: 700; }
+.space-writing .w-soft { color: var(--float-text); }
+.space-writing .w-row { display: flex; align-items: center; border-radius: 15px; }
+.space-writing .w-row .w-item:hover { background: none; }
+.space-writing .w-row[aria-current] { background: var(--picked); }
+.space-writing .w-row[aria-current] span { font-weight: 700; }
+.space-writing .w-mini { display: none; width: 26px; height: 30px; place-items: center; padding: 0; border: 0; background: none; color: var(--float-text); font-size: 14px; }
+.space-writing .w-row:is(:hover, :focus-within) .w-mini { display: grid; }
+.space-writing .w-row:is(:hover, :focus-within) small { display: none; }
+.space-writing .w-mini:hover { color: var(--ink); }
+.space-writing .w-mini .icon { width: 15px; height: 15px; }
+
+.space-writing .w-rail button:hover { background: var(--float-press); }
+.space-writing .w-rail button[aria-pressed="true"] { background: var(--ink); color: var(--on-ink); }
+.space-writing .w-panel { position: absolute; z-index: 8; top: 12px; right: 80px; bottom: 16px; width: 330px; padding: 12px; display: flex; flex-direction: column; gap: 8px; overflow-y: auto; border-radius: 28px; animation: fade-in .2s; }
+.space-writing .w-panel > * { flex: none; }
+.space-writing .w-panel header { display: flex; align-items: center; justify-content: space-between; padding-left: 10px; }
+.space-writing .w-panel header h2 { margin: 0; font-size: 18px; }
+.space-writing .w-note { margin: 0 10px 6px; font-size: 13px; line-height: 1.5; color: var(--muted); word-break: keep-all; }
+.space-writing .w-panel .w-empty { margin: 20px 10px; text-align: center; }
+.space-writing .w-box { display: grid; gap: 8px; padding: 14px 16px; border: 0; border-radius: 18px; background: var(--float-in); color: var(--ink); text-align: left; font-size: 15px; }
+.space-writing .w-box p { margin: 0; max-height: 220px; overflow-y: auto; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; color: var(--float-text); }
+.space-writing .w-press:hover { background: var(--paper-hover); }
+.space-writing .w-fold { display: flex; justify-content: space-between; align-items: center; padding: 0; border: 0; background: none; color: inherit; font-size: 15px; }
+.space-writing .w-group { padding: 6px 8px 10px; }
+.space-writing .w-group h3 { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.space-writing .w-tag { width: 150px; padding: 9px 14px; border: 0; border-radius: 99px; background: var(--float-press); color: var(--ink); font-size: 14px; }
