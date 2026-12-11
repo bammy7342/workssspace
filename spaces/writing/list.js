@@ -1,14 +1,21 @@
-// 책장: 작품을 표지로 늘어놓음. 종류·폴더·태그로 고르고, 내용까지 찾기. 새 작품 만들기
+// 책장: 마지막에 쓴 작품은 크게, 나머지는 표지로. 종류·폴더·태그로 고르고, 내용까지 찾기. 새 작품 만들기. 오른쪽은 공부 칸
 import { config } from './config.js';
 import { toText } from './text.js';
 import { when, nameOf, num } from './data.js';
 import { chip, goalButton, removePiece } from './panels.js';
+import { createStudy } from './study.js';
+import { createBooks } from './books.js';
 
 const pick = { type: null, folder: null, tag: null };      // 작품을 보고 돌아와도 고른 그대로
 
 // make = 들어오자마자 여는 새로 만들기 창: 'text' / 'world'
 export async function renderList(root, app, data, make) {
   const { h, ic } = app, lib = app.worlds;
+  // 작품 | 읽은 책
+  if (make) pick.books = false;
+  const tabs = h('div.w-heads', { role: 'group', 'aria-label': '볼 것' }, ...[[false, app.title], [true, config.books.title]].map(([on, name]) =>
+    h('button', { 'aria-pressed': String(!!pick.books === on), text: name, onclick: () => { if (!!pick.books !== on) { pick.books = on; renderList(root, app, data); } } })));
+  if (pick.books) { root.replaceChildren(h('div.w-library', {}, await createBooks(app, data, tabs), await createStudy(app, data))); return () => {}; }
   let all = [], files = [], folders = [], texts = null, word = '';
   const load = async () => { files = lib ? await data.gather(lib) : []; all = await data.list(); folders = await data.folders(); texts = null; all.sort((a, b) => timeOf(b) - timeOf(a)); };
   const worldsOf = p => files.filter(f => p.worlds?.includes(f.id));
@@ -18,8 +25,8 @@ export async function renderList(root, app, data, make) {
   if (pick.folder && !folders.includes(pick.folder)) pick.folder = null;
 
   const kinds = h('div.w-chips', { role: 'group', 'aria-label': '작품 종류' }), chips = h('div.w-chips', { role: 'group', 'aria-label': '폴더와 태그' });
-  const shelf = h('div.w-shelf'), total = h('span');
-  const search = h('input', { placeholder: '작품 찾기 (내용까지)', 'aria-label': '작품 찾기', type: 'search' });
+  const shelf = h('div.w-shelf'), hero = h('div'), total = h('span');
+  const search = h('input', { placeholder: '작품 찾기', title: '글 내용까지 찾아요', 'aria-label': '작품 찾기', type: 'search' });
   // 글 속까지 찾으려고 처음 찾을 때 내용을 한 번 읽어 둠
   const readAll = async () => { const t = {}; for (const p of all) t[p.id] = (await data.doc(p.id)).map(x => x.title + ' ' + toText(x.html)).join(' ').toLowerCase(); texts = t; };
   search.addEventListener('input', async () => { word = search.value.trim().toLowerCase(); if (word && !texts) await readAll(); draw(); });
@@ -59,24 +66,55 @@ export async function renderList(root, app, data, make) {
 
   // ── 표지 ──
   const tone = id => config.covers[[...id].reduce((n, c) => n + c.charCodeAt(0), 0) % config.covers.length];
-  function cover(p) {
-    const el = h('span.w-cover'), f = worldsOf(p)[0];
-    if (f) {
+  function cover(p, big) {
+    const el = h('span.w-cover'), f = worldsOf(p)[0], own = p.cover;
+    if (own?.photo) {
+      el.classList.add('w-photo');
+      data.photo(p.id).then(src => { if (src) el.style.backgroundImage = `url(${src})`; });
+    } else if (f && !own) {
       el.classList.add('w-sky');
       const i = h('i');
       el.append(i);
       lib.portrait(f.shape, f.land).then(src => { i.style.backgroundImage = `url(${src})`; }, () => {});
     } else {
-      el.style.setProperty('--tone', tone(p.id));
-      el.append(h('b', { text: titleOf(p) }), h('em', { text: p.peek.slice(0, 70) }));
+      el.style.setProperty('--tone', config.covers[own?.tone] ?? tone(p.id));
+      if (!big) el.append(h('em', { text: p.peek }));      // 제목은 표지 아래에 한 번만
     }
     el.append(h('u', {}, ic(config.types[p.type].icon)));
     return el;
   }
   const noteOf = p => [config.types[p.type].name, p.type === 'world' ? null : `${num(p.chars)}자`, worldsOf(p).length ? `생각 ${num(worldsOf(p).reduce((n, f) => n + f.count, 0))}개` : null].filter(Boolean).join(' · ');
 
+  // 표지 바꾸기: 색, 사진, 저절로
+  async function changeCover(p) {
+    const set = async (c, photo) => { try { await data.setCover(p.id, c, photo); } catch { app.toast('저장 공간이 부족해서 사진을 넣지 못했어요'); } reload(); };
+    const got = await app.choose('.w-coverpick', '표지 바꾸기', end => [h('b', { text: `'${titleOf(p)}'의 표지` }),
+      h('div.w-tones', { role: 'group', 'aria-label': '표지 색' }, ...config.covers.map((c, i) => { const b = h('button', { 'aria-label': `색 ${i + 1}`, 'aria-pressed': String(p.cover?.tone === i), onclick: () => end({ tone: i }) }); b.style.setProperty('--tone', c); return b; })),
+      h('div.w-buttons', {}, p.cover ? h('button.w-btn', { text: worldsOf(p).length ? '세계 그림으로' : '처음 색으로', onclick: () => end('auto') }) : null,
+        h('button.w-btn.main', { onclick: () => app.pickPhoto(src => end({ photo: src }), { max: 800, ratio: 4 / 5 }) }, ic('photo'), h('span', { text: '내 사진 고르기' })))]);
+    if (got === 'auto') set(null); else if (got?.photo) set({ photo: true }, got.photo); else if (got) set(got);
+  }
+  const tools = p => h('div.w-booktools', {}, app.tool('photo', `${titleOf(p)} 표지 바꾸기`, () => changeCover(p)), app.tool('trash', `${titleOf(p)} 지우기`, () => removePiece(app, data, { ...p, title: titleOf(p) }, reload)));
+
+  // 마지막에 쓴 작품. 글의 끝부분을 보여 줘서 바로 이어 쓰게
+  function drawHero(p) {
+    if (!p) { hero.replaceChildren(); return; }
+    const lone = p.type === 'world', tail = h('p');
+    if (lone) tail.textContent = '세계를 이어서 만들어 보세요.';
+    else data.doc(p.id).then(parts => {
+      const t = toText(parts.findLast(x => toText(x.html).trim())?.html ?? '').replace(/\s+/g, ' ').trim();
+      tail.textContent = !t ? '아직 내용이 없어요. 첫 문장을 적어 보세요.' : t.length > 130 ? '… ' + t.slice(-130).replace(/^\S*\s/, '') : t;
+    });
+    hero.replaceChildren(h('article.w-hero', {}, h('button.w-heropic', { 'aria-label': `${titleOf(p)} 열기`, onclick: () => app.go(p.id) }, cover(p, true)),
+      h('div', {}, h('small', { text: `마지막에 쓴 작품 · ${when(timeOf(p))}` }), h('h2', { text: titleOf(p) }), tail, h('small', { text: noteOf(p) }),
+        h('button.w-btn.main.w-big', { onclick: () => app.go(p.id) }, ic(lone ? 'planet' : 'pen'), h('span', { text: lone ? '이어 만들기' : '이어 쓰기' }))), tools(p)));
+  }
+
   function drawChips(here) {
-    kinds.replaceChildren(...[[null, { name: '전체' }], ...Object.entries(config.types)].map(([k, t]) =>
+    // 작품이 있는 종류만. 한 종류뿐이면 고를 것이 없어서 숨김
+    const some = Object.entries(config.types).filter(([k]) => all.some(p => p.type === k));
+    kinds.hidden = some.length < 2;
+    kinds.replaceChildren(...[[null, { name: '전체' }], ...some].map(([k, t]) =>
       chip(app, `${t.name} ${(k ? all.filter(p => p.type === k) : all).length}`, pick.type === k, () => { pick.type = k; pick.tag = null; draw(); })));
     const tags = [...new Set(here.flatMap(p => p.tags))].sort();
     if (pick.tag && !tags.includes(pick.tag)) pick.tag = null;
@@ -95,24 +133,27 @@ export async function renderList(root, app, data, make) {
       } })] : []));
   }
   function draw() {
+    if (pick.type && !all.some(p => p.type === pick.type)) pick.type = null;
     const here = all.filter(p => !pick.type || p.type === pick.type);
     drawChips(here);
     // 찾을 때는 종류와 상관없이 모든 작품에서
     const found = word ? all.filter(p => [titleOf(p), p.folder, ...p.tags, texts?.[p.id]].some(t => t?.toLowerCase().includes(word)))
       : here.filter(p => (!pick.folder || p.folder === pick.folder) && (!pick.tag || p.tags.includes(pick.tag)));
-    shelf.replaceChildren(...found.map(p => h('article.w-book', {},
-      h('button.w-open', { onclick: () => app.go(p.id) }, cover(p), h('b', { text: titleOf(p) }), h('small', { text: noteOf(p) }), h('small', { text: when(timeOf(p)) })),
-      app.tool('trash', `${titleOf(p)} 지우기`, () => removePiece(app, data, { ...p, title: titleOf(p) }, reload)))));
-    if (!found.length) shelf.append(h('p.w-empty', { text: word ? '찾는 작품이 없어요' : all.length ? '여기에는 아직 작품이 없어요' : '아직 작품이 없어요. 새 작품을 눌러 첫 글이나 세계를 시작해 보세요.' }));
+    const free = !word && !pick.type && !pick.folder && !pick.tag;      // 아무것도 고르지 않았을 때만 큰 카드
+    drawHero(free ? found[0] : null);
+    shelf.replaceChildren(...(free ? found.slice(1) : found).map(p => h('article.w-book', {},
+      h('button.w-open', { onclick: () => app.go(p.id) }, cover(p), h('b', { text: titleOf(p) }), h('small', { text: noteOf(p) }), h('small', { text: when(timeOf(p)) })), tools(p))),
+      ...(word || !all.length ? [] : [h('button.w-add', { onclick: () => create() }, h('span', {}, ic('plus'), h('b', { text: '새 작품' })))]));
+    if (!found.length) shelf.prepend(h('p.w-empty', { text: word ? '찾는 작품이 없어요' : all.length ? '여기에는 아직 작품이 없어요' : '아직 작품이 없어요. 새 작품을 눌러 첫 글이나 세계를 시작해 보세요.' }));
     total.textContent = `작품 ${num(all.length)}개`;
   }
   const reload = async () => { await load(); if (word) await readAll(); if (shelf.isConnected) draw(); };
   draw();
 
-  root.replaceChildren(h('div.w-shelfpage', {},
-    h('header', {}, h('div', {}, h('h1', { text: app.title }), h('small', {}, total)), await goalButton(app, data),
+  root.replaceChildren(h('div.w-library', {}, h('div.w-shelfpage', {},
+    h('header', {}, h('div', {}, tabs, h('small', {}, total)), await goalButton(app, data),
       h('label.w-search', {}, ic('search'), search), h('button.w-btn.main.w-big', { onclick: () => create() }, ic('plus'), h('span', { text: '새 작품' }))),
-    h('div.w-filters', {}, kinds, chips), shelf));
+    hero, h('div.w-filters', {}, kinds, chips), shelf), await createStudy(app, data)));
   if (make) create(make);
   return () => {};
 }

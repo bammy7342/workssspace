@@ -19,6 +19,8 @@ const PATHS = {
   right:  '<rect x="3.500" y="5" width="17" height="14" rx="1.500"/><path d="M14.500 5v14"/>',
   close:  '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>',
   plus:   '<path d="M12 5v14M5 12h14"/>',
+  minus:  '<path d="M5 12h14"/>',
+  type:   '<path d="M3.500 18.500 8.500 6l5 12.500M5.300 14.500h6.400"/><path d="M15 18.500l2.800-7 2.700 7M16 16.300h3.600"/>',
   prev:   '<path d="M14.500 6l-6 6 6 6"/>',
   next:   '<path d="M9.500 6l6 6-6 6"/>',
   up:     '<path d="M6 14.500l6-6 6 6"/>',

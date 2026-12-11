@@ -19,7 +19,7 @@
 | 글꼴 목록 | `core/fonts.js`, `core/fonts.css` |
 | 홈 오른쪽 '오늘' 칸의 종류 / 처음 켜진 것 | `core/widgets.js` / `core/config.js`의 `info` |
 | 컨트롤 센터 기능 | `core/memo-panel.js`의 `tiles` |
-| 작품 종류, 표지 색, 정리하는 글의 틀 | `spaces/writing/config.js` |
+| 작품 종류, 표지 색, 정리하는 글의 틀, 글쓰기 공부 내용 | `spaces/writing/config.js` |
 | 세계 모양, 얹는 그림, 분류(인물·장소 …), 지형 | `spaces/world/config.js` |
 
 색은 직접 쓰지 말고 `core.css`의 변수로 (`--base` 바탕, `--card` 흰 칸, `--ink`, `--dim`, `--press` 옅은 칸, `--up` 고른 버튼, `--main` 포인트). 그래야 어둡게와 포인트 색이 모든 화면에서 같이 바뀜.
@@ -96,6 +96,8 @@ await ctx.store.get(key, def) / set(key, val) / del(key) / keys()
 await ctx.memos.list() / list({ all: true }) / add({ title, text })
 ctx.memos.open(id)  ctx.memos.onChange(fn)
 await ctx.borrow(종류)                             다른 공간이 빌려주는 것 (registry의 share). 없으면 null
+ctx.pickPhoto(onPick, { max, ratio })              내 사진 고르기 (줄인 사진을 돌려줌)
+ctx.full(true / false)                             왼쪽 메뉴와 포스트잇을 숨기고 넓게
 ctx.h(...)  ctx.toast(글, 버튼, 함수)  ctx.fonts  ctx.fontsCss
 await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확인)
 ```
@@ -108,13 +110,16 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 
 글과 세계를 한 작품 안에서. 종류는 긴 글 / 짧은 글 / 정리하는 글 / 세계만. 글에 세계를, 세계에 글을 언제든 더할 수 있음.
 
-- `list.js` 책장: 표지, 종류·폴더·태그, 내용까지 찾기, 새 작품. 세계가 있으면 그 세계가 표지
+- `list.js` 책장: 마지막에 쓴 작품은 큰 카드(고르거나 찾는 중에는 숨김), 나머지는 표지. 종류·폴더·태그, 내용까지 찾기, 새 작품. 표지는 세계 그림이나 색이 저절로 정해지고, 색이나 사진으로 바꿀 수 있음
+- `books.js` **읽은 책**: 책장 위의 '작품 | 읽은 책'으로 바꿈. 표지를 연도별로 꽂고 상태·읽은 날·별점·느낌·문장을 적음. 만화 같은 시리즈는 표지 하나로 묶고 읽은 권수(`vol`)를 적음. 표지는 주소만 저장하고, 안 열리면 작은 표지 → 색 표지. `bookfind.js` = 책 찾기: 카카오 키가 있으면 카카오(다음), 없으면 오픈 라이브러리. 키는 코드에 넣지 않고 `bookKey`로 브라우저에만 저장
+- `study.js` 책장 오른쪽 **공부** 칸: 하루에 하나씩 나오는 글쓰기 공부(`config.js`의 `lessons`) + 공부 노트(제목, 내용, 주소)
 - `studio.js` 작품 하나: 위쪽의 **글 | 세계**로 가운데를 바꿈. 다녀와도 보던 자리 그대로
   - 글: 왼쪽 챕터·세계·찾기(긴 글만) / 가운데 원고 / 오른쪽 첨삭·세계·메모·지난 버전·AI(자리만)
   - 세계: 왼쪽 이 작품의 세계들과 생각 목록 / 가운데 3D + 메모 칸
+  - 원고 위 줄의 **글씨**(`look.js`: 크기·줄 간격·너비, 모든 작품에 같이 쓰임, 범위는 `config.js`의 `look`)와 **집중**(글만 남김. `ctx.full`로 왼쪽 메뉴까지 숨기고 Esc로 돌아옴)
 - 글과 세계가 이어지는 곳: 글 속의 이름에 점선(CSS Custom Highlight라 글 내용에는 남지 않음) → 누르면 오른쪽에 그 생각. 글에서 고른 낱말 → '세계에 추가'. 세계의 메모 칸 → '나오는 글'
 - 나머지: `body.js` 본문 쓰는 칸 / `graph.js` 관계도 / `panels.js` 오른쪽 칸들 / `saver.js` 자동 저장 / `data.js` 저장소 / `text.js` 글 내용 / `export.js` 파일 만들기 / `home.js` 홈에 내주는 것 / `ui.js` 그림·작은 창
-- 저장 `ws:ideacard-1:` `list`(작품 목록. `worlds` = 세계 파일 id들), `doc:<id>`(챕터와 첨삭), `ui:<id>`(보던 자리), `old:<id>`(지난 버전 20개), `folders`, `goal`, `days`
+- 저장 `ws:ideacard-1:` `list`(작품 목록. `worlds` = 세계 파일 id들), `doc:<id>`(챕터와 첨삭), `ui:<id>`(보던 자리), `old:<id>`(지난 버전 20개), `photo:<id>`(표지 사진), `study`(공부 노트), `books`(읽은 책), `bookKey`, `folders`, `goal`, `days`
 - 첨삭은 본문에 `<a href="#n-첨삭id">` 밑줄로 남고, 의견은 챕터의 `notes`에. 내보낼 때는 빠짐
 - 저장 버튼(`Ctrl+S`): 글과 세계를 바로 저장 + 지난 버전 남기기. 자동 저장은 따로 계속 됨
 

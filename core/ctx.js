@@ -5,6 +5,7 @@ import { fonts, stack } from './fonts.js';
 import { openPanel } from './memo-panel.js';
 import { memos } from './memo-data.js';
 import { onTheme } from './theme.js';
+import { photoInput } from './photo.js';
 
 // 셸이 공간에 빌려주는 것. 공간은 이것만 사용
 export function createCtx(def, path) {
@@ -24,6 +25,7 @@ export function createCtx(def, path) {
       history.replaceState(null, '', to); ctx.path = p; dispatchEvent(new Event('ws-path'));
     },
     back: () => { location.hash = '#/home'; },
+    full: on => document.querySelector('.shell')?.classList.toggle('full', on),      // 왼쪽 메뉴와 포스트잇을 숨기고 공간만 넓게. 공간을 나가면 저절로 풀림
     onTheme: fn => { offs.push(onTheme(fn)); },      // 밝게·어둡게나 포인트 색이 바뀔 때
     onRoute: fn => { routeFns.push(fn); },
     loadCss: url => {
@@ -34,6 +36,7 @@ export function createCtx(def, path) {
       offs.push(() => l.remove());
     },
     h,         // 화면 만들기 도우미. ctx.h('button.이름', { text, icon, onclick }, 자식...)
+    pickPhoto: (onPick, opt) => photoInput(onPick, opt).click(),      // 내 사진 고르기. onPick(줄인 사진의 data URL), opt = { max, ratio }
     toast,     // ctx.toast('알림', '되돌리기', 함수)
     fonts: fonts.map(f => ({ id: f.id, name: f.name, css: stack(f) })),     // 고를 수 있는 글꼴
     fontsCss: new URL('./fonts.css', import.meta.url).href,                // 인쇄할 때 같은 글꼴을 쓰려고
@@ -57,7 +60,7 @@ export function createCtx(def, path) {
     },
     // 아래 둘은 셸 전용
     _route(p) { ctx.path = p; routeFns.forEach(f => f(p)); },
-    _dispose() { offs.forEach(f => f()); offs.length = 0; routeFns.length = 0; },
+    _dispose() { ctx.full(false); offs.forEach(f => f()); offs.length = 0; routeFns.length = 0; },
   };
   return ctx;
 }

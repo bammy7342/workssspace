@@ -7,6 +7,7 @@ import { newPart, uid, nameOf, num, when } from './data.js';
 import { shapeCards, worldShot } from './list.js';
 import { createBody } from './body.js';
 import { createSaver } from './saver.js';
+import { createLook } from './look.js';
 import { createGraph, freeSpot } from './graph.js';
 import { memoView, oldView, outView, infoView, goalButton, removePiece, fontOf, joinParts, partName, numOf, chip } from './panels.js';
 
@@ -142,7 +143,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   }
   // 세계의 생각 하나 보기. 세계에서는 3D로 다가가고, 글에서는 긴 글이면 탭, 아니면 오른쪽 칸
   const openItem = x => inWorld() ? goItem(x) : long ? open('i:' + x) : showItem(x);
-  const showItem = x => { ui.item = x; openTool('item'); };
+  const showItem = x => { ui.item = x; if (!focused) openTool('item'); };
   function goItem(x) {
     const w = worlds.find(w => w.node(x));
     if (!w) return;
@@ -227,6 +228,22 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
 
   const font = () => main.style.setProperty('--w-font', fontOf(app, piece).css);
   font();
+  const look = await createLook(app, data, main, () => later());
+
+  // ── 집중 모드: 글만 남기고 모두 숨김. 저장은 그대로 되고, 작품을 나가면 풀림 ──
+  let focused = false;
+  function setFocus(on) {
+    if (on === focused) return;
+    focused = on;
+    look.toggle(false); if (body) body.menu.hidden = true;
+    app.full(on); frameEl.classList.toggle('w-focus', on);
+    later();
+    const s = getSelection(), at = s.rangeCount && body?.el.contains(s.anchorNode) ? s.anchorNode : null;
+    if (at) (at.nodeType === 1 ? at : at.parentElement).scrollIntoView({ block: 'center' });
+    if (on) app.toast('글만 보여요. Esc를 누르면 돌아가요');
+  }
+  const focusTools = h('div.w-focustools', {}, tool('type', '글씨 조절', () => look.toggle()), tool('close', '집중 모드 끝내기 (Esc)', () => setFocus(false)));
+  for (const t of ['pointerdown', 'mousedown']) focusTools.addEventListener(t, e => e.preventDefault());
 
   // ── 챕터 ──
   const partNow = () => partOf(ui.active);
@@ -246,7 +263,9 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
     const bar = h('div.w-toolbar', { role: 'toolbar', 'aria-label': '원고 도구' },
       tool('undo', '되돌리기 (Ctrl+Z)', body.undo), tool('redo', '다시 하기 (Ctrl+Y)', body.redo), h('i.w-sep'),
       tool('clock', '지난 버전', () => openTool('old')), tool('memo', '메모 보기', () => openTool('memo')), h('i.w-sep'),
-      h('button.w-textbtn', { title: '고른 문장에 밑줄을 긋고 의견을 달아요', onclick: addNote }, ic('note'), h('span', { text: '첨삭 달기' })));
+      h('button.w-textbtn', { title: '고른 문장에 밑줄을 긋고 의견을 달아요', onclick: addNote }, ic('note'), h('span', { text: '첨삭 달기' })), h('i.w-push'),
+      h('button.w-textbtn', { title: '글씨 크기, 줄 간격, 글 너비', onclick: () => look.toggle() }, ic('type'), h('span', { text: '글씨' })),
+      h('button.w-textbtn', { title: '글만 남기고 모두 숨겨요. Esc로 돌아와요', onclick: () => setFocus(true) }, ic('big'), h('span', { text: '집중' })));
     bar.addEventListener('pointerdown', e => e.preventDefault());      // 고른 글씨가 풀리지 않게
     bar.addEventListener('mousedown', e => e.preventDefault());
     notesBox = h('div.w-notes');
@@ -256,7 +275,8 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
       head, body.el, notesBox);
     const scroll = h('div.w-pagescroll', {}, page);
     scroll.addEventListener('scroll', () => { if (body && !body.menu.hidden) body.showMenu(); });
-    main.replaceChildren(bar, scroll, body.menu);
+    scroll.addEventListener('pointerdown', () => look.toggle(false));
+    main.replaceChildren(bar, scroll, look.box, body.menu);
     placeNotes();
     document.fonts.ready.then(() => placeNotes());
   }
@@ -630,18 +650,23 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   }
   const onKey = e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); saveAll(); }
-    if (e.key === 'Escape' && body && !document.querySelector('dialog[open]')) body.menu.hidden = true;
+    if (e.key === 'Escape' && !e.isComposing && !document.querySelector('dialog[open]')) {
+      // 떠 있는 것부터 하나씩 닫음
+      if (body && !body.menu.hidden) body.menu.hidden = true; else if (!look.box.hidden) look.toggle(false); else setFocus(false);
+    }
   };
   document.addEventListener('keydown', onKey);
   app.memos.onChange(() => { if (ui.tool === 'memo' && right.isConnected) drawRight(); });
 
-  root.replaceChildren(h('div.w-frame', {}, bar, studio, h('footer.w-status', {}, place, notesNum, h('i.w-push'), state, chars, goal)));
+  const frameEl = h('div.w-frame', {}, bar, studio, h('footer.w-status', {}, place, notesNum, h('i.w-push'), state, chars, goal), focusTools);
+  root.replaceChildren(frameEl);
   layout(); drawTabs(); drawMain(); drawStatus();
   await drawSide(true); await drawRight();
   if (!title) (long || only ? docName : main.querySelector('.w-parttitle'))?.focus();
 
   return async () => {
     document.removeEventListener('keydown', onKey);
+    app.full(false);
     close3d();
     resized.disconnect(); cancelAnimationFrame(frame); clearTimeout(nameTimer);
     body?.destroy(); big?.destroy(); small?.destroy();
