@@ -217,7 +217,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   }
   const setWorlds = async ids => { piece.worlds = ids; await data.patch(id, { worlds: ids }); };
   async function cutWorld(w) {
-    if (!await app.sure(`'${w.title()}' 세계를 이 작품에서 뺄까요?`, '지워지지 않고 책장에 따로 남아요.', '빼기')) return;
+    if (!await app.sure(`'${w.title()}' 세계를 이 작품에서 뺄까요?`, '지워지지 않고 서재에 따로 남아요.', '빼기')) return;
     close3d();
     worlds.splice(worlds.indexOf(w), 1);
     await w.close();
@@ -453,7 +453,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   function sideWorld() {
     const w = worldNow();
     if (!lib) return [h('p.w-empty', { text: '세계를 열 수 없어요' })];
-    if (!w) return [h('div.w-ai', {}, ic('planet'), h('p', { text: '아직 세계가 없어요. 새로 만들거나, 책장에 있는 세계를 이 작품에 더해 보세요.' }), h('button.w-btn.main', { text: '세계 더하기', onclick: joinWorld }))];
+    if (!w) return [h('div.w-ai', {}, ic('planet'), h('p', { text: '아직 세계가 없어요. 새로 만들거나, 서재에 있는 세계를 이 작품에 더해 보세요.' }), h('button.w-btn.main', { text: '세계 더하기', onclick: joinWorld }))];
     // 이 작품의 세계들. 누르면 그 세계가 열리고, 아래 목록과 관계도도 그 세계 것으로
     const head = [h('div.w-folds.w-worlds', {}, fold('worlds', '이 작품의 세계', worlds.length, joinWorld, worlds.map(x => {
       const el = rowOf(x === w && inWorld() && w.here === 'root', () => { x.here = 'root'; if (view3d?.w === x) view3d.api?.go('root'); else pickWorld(x); }, ic('planet'), x.title(), `생각 ${x.items().length}개`,
@@ -613,7 +613,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   const modes = [['text', 'pen', '글'], ['world', 'planet', '세계']].map(([k, icon, name]) => h('button', { 'data-mode': k, onclick: () => setMode(k) }, ic(icon), h('span', { text: name })));
   const leftTool = tool('left', '왼쪽 칸 접기/펴기', () => { ui.left = !ui.left; saveUi(); layout(); drawSide(true); });
   const rightTool = tool('right', '오른쪽 칸 접기/펴기', () => { ui.right = !ui.right; saveUi(); layout(); drawRight(); });
-  const bar = h('header.w-titlebar', {}, h('div', {}, tool('back', '책장으로', () => app.go()), docName),
+  const bar = h('header.w-titlebar', {}, h('div', {}, tool('back', '서재로', () => app.go()), docName),
     lib ? h('div.w-modes', { role: 'group', 'aria-label': '글과 세계' }, ...modes) : h('i'), h('div', {}, leftTool, rightTool, outTool, infoTool, saveButton));
 
   // 칸 사이를 끌어서 너비 바꾸기

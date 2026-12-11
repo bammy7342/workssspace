@@ -1,8 +1,8 @@
 // 앱에서 바꾸고 싶은 값은 모두 여기. 이 파일만 고치면 화면에 반영됨
 
 export const config = {
-  name: 'ex works space',              // 왼쪽 위 이름, 브라우저 탭 이름
-  logo: 'assets/logo.png',             // 왼쪽 위 로고
+  name: '궁리공방',                    // 왼쪽 위 이름, 브라우저 탭 이름
+  logo: 'assets/logo.svg',             // 왼쪽 위 로고 (흰 그림, 바탕은 포인트 색)
   hello: ['안녕하세요', '오늘은 어디부터 이어 갈까요?'],      // 홈의 인사. 프로필에 이름을 적으면 첫 줄에 붙음
   font: 'suit',                        // 처음 글꼴 (core/fonts.js의 id). 설정에서 고르면 그게 먼저
   theme: 'light',                      // 처음 테마: light(밝게) / dark(어둡게). 사용자가 바꾸면 그게 먼저

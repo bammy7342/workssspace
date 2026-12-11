@@ -13,10 +13,10 @@ export async function memoView(app, { insert, redraw }) {
   const { h } = app;
   const list = (await app.memos.list({ all: allMemos })).sort((a, b) => b.at - a.at);
   const tab = (text, on) => chip(app, text, allMemos === on, () => { allMemos = on; redraw(); });
-  return [h('div.w-chips', {}, tab('작품', false), tab('전체', true)),
+  return [h('div.w-chips', {}, tab(app.title, false), tab('전체', true)),
     ...list.map(m => h('div.w-box', {}, m.title.trim() ? h('b', { text: m.title }) : null, m.text.trim() ? h('p', { text: m.text }) : null,
       h('button.w-link', { text: '글에 넣기', onclick: () => insert([m.title.trim(), m.text.trim()].filter(Boolean).join('\n')) }))),
-    ...(list.length ? [] : [h('p.w-empty', { text: allMemos ? '아직 메모가 없어요' : '작품에 적은 메모가 없어요' })])];
+    ...(list.length ? [] : [h('p.w-empty', { text: allMemos ? '아직 메모가 없어요' : `${app.title}에 적은 메모가 없어요` })])];
 }
 
 export async function oldView(app, data, id, { restore }) {
@@ -74,7 +74,7 @@ export const fontOf = (app, piece) => app.fonts.find(x => x.id === piece.font) ?
 // 작품 지우기. 글이 있는 작품의 세계는 '세계만' 작품으로 책장에 남고, 세계만 있는 작품은 세계까지 지움. after는 지운 뒤와 되돌린 뒤에 부름
 export async function removePiece(app, data, p, after) {
   const lone = p.type === 'world';
-  if (!await app.sure(`'${nameOf(p)}' 작품을 지울까요?`, lone ? '세계 안의 생각과 지난 버전이 모두 지워져요.' : `글과 지난 버전이 같이 지워져요.${p.worlds?.length ? ' 세계는 책장에 따로 남아요.' : ''}`)) return;
+  if (!await app.sure(`'${nameOf(p)}' 작품을 지울까요?`, lone ? '세계 안의 생각과 지난 버전이 모두 지워져요.' : `글과 지난 버전이 같이 지워져요.${p.worlds?.length ? ' 세계는 서재에 따로 남아요.' : ''}`)) return;
   const others = (await data.list()).filter(x => x.id !== p.id).flatMap(x => x.worlds ?? []);
   const undos = [await data.remove(p.id), ...(lone && app.worlds ? await Promise.all((p.worlds ?? []).filter(w => !others.includes(w)).map(app.worlds.remove)) : [])];
   after();

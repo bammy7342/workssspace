@@ -1,7 +1,7 @@
 // 인터넷이 없어도 앱이 열리게 파일을 기억해 둠. 인터넷이 되면 항상 새 파일을 먼저 씀
 // 앱 파일만 다룸. 내가 쓴 글(localStorage)과 날씨·환율·뉴스는 건드리지 않음
 const BOX = 'worksspace-files', ROOT = new URL('./', self.location), WAIT = 5000;
-const START = ['./', 'manifest.webmanifest', 'assets/logo.png', 'assets/app-192.png', 'assets/fonts/SUIT-Variable.woff2'];
+const START = ['./', 'manifest.webmanifest', 'assets/logo.svg', 'assets/app-192.png', 'assets/fonts/SUIT-Variable.woff2'];
 // 파일 안에 적힌 다른 파일 이름. 목록을 따로 적지 않아도 새 파일이 저절로 들어감
 const NAMES = /["'`]((?:\.{1,2}\/|core\/|spaces\/)[\w./-]+\.(?:js|css))["'`]/g;
 

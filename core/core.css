@@ -59,8 +59,9 @@ button { cursor: pointer; }
 
 /* ── 왼쪽 메뉴 ── */
 .nav { display: flex; flex-direction: column; width: max(170px, 21 * var(--u)); min-height: 0; padding: calc(2.6 * var(--u)) 14px 16px; border-right: 1px solid var(--line); overflow: hidden auto; scrollbar-width: none; }
-.logo { display: flex; align-items: center; gap: 10px; flex: none; margin: 0 6px calc(2.4 * var(--u)); color: inherit; text-decoration: none; font-weight: 750; font-size: clamp(13px, 1.6 * var(--u), 16px); white-space: nowrap; }
-.logo img { width: clamp(26px, 3.2 * var(--u), 32px); height: auto; }
+.logo { display: flex; align-items: center; gap: 10px; flex: none; margin: 0 6px calc(2.4 * var(--u)); color: inherit; text-decoration: none; font-weight: 750; font-size: clamp(15px, 1.9 * var(--u), 19px); white-space: nowrap; }
+/* 흰 그림 + 포인트 색 바탕. 포인트 색을 바꾸면 같이 바뀜 */
+.logo img { width: clamp(34px, 4.2 * var(--u), 44px); height: auto; border-radius: 23%; background: var(--main); }
 .nav h2 { flex: none; margin: 0; padding: calc(2.2 * var(--u)) 14px 7px; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .nav-link { display: flex; align-items: center; gap: 12px; flex: none; height: 40px; padding: 0 14px; border-radius: 20px; color: var(--dim); text-decoration: none; font-weight: 600; white-space: nowrap; transition: background .15s, color .15s; }
 .nav-link small { margin-left: auto; font-size: 11px; font-weight: 500; }
@@ -77,7 +78,7 @@ button { cursor: pointer; }
 .face { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(140deg, var(--soft), var(--main)) center / cover; color: var(--on-main); font-style: normal; font-weight: 700; }
 /* 작업공간에서 하나를 열었을 때: 그림만 */
 .nav.slim { width: 60px; padding: 12px 9px; align-items: center; }
-.slim .logo { margin: 0 0 12px; } .slim :is(.logo span, .nav-link span, .nav-link small, .me span) { display: none; }
+.slim .logo { margin: 0 0 12px; } .slim .logo img { width: 38px; } .slim :is(.logo span, .nav-link span, .nav-link small, .me span) { display: none; }
 .slim h2 { width: 24px; height: 1px; margin: 10px 0; padding: 0; overflow: hidden; background: var(--line); font-size: 0; }
 .slim .nav-link { width: 42px; height: 42px; padding: 0; justify-content: center; border-radius: 50%; }
 .slim .nav-tools { flex-direction: column; padding: 0; }

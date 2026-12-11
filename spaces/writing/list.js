@@ -13,7 +13,7 @@ export async function renderList(root, app, data, make) {
   const { h, ic } = app, lib = app.worlds;
   // 작품 | 읽은 책
   if (make) pick.books = false;
-  const tabs = h('div.w-heads', { role: 'group', 'aria-label': '볼 것' }, ...[[false, app.title], [true, config.books.title]].map(([on, name]) =>
+  const tabs = h('div.w-heads', { role: 'group', 'aria-label': '볼 것' }, ...[[false, config.pieces], [true, config.books.title]].map(([on, name]) =>
     h('button', { 'aria-pressed': String(!!pick.books === on), text: name, onclick: () => { if (!!pick.books !== on) { pick.books = on; renderList(root, app, data); } } })));
   if (pick.books) { root.replaceChildren(h('div.w-library', {}, await createBooks(app, data, tabs), await createStudy(app, data))); return () => {}; }
   let all = [], files = [], folders = [], texts = null, word = '';

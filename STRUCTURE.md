@@ -1,6 +1,6 @@
 # worksspace — 구조 설계서
 
-생각을 작업으로 키우는 개인 작업공간. 공간은 **작품 · 장사 · 경제** 3개.
+생각을 작업으로 키우는 개인 작업공간. 공간은 **서재 · 가게 · 시장** 3개.
 1단계 혼자 사용 → 2단계 서버와 계정 → 그 뒤 프로필·공유·소통.
 
 - 기술: HTML / CSS / JS 그대로 (프레임워크, 빌드 도구, 설치할 것 없음)
@@ -53,11 +53,11 @@ core/                 메인. 공간의 내부는 모름
   store.js            저장소 고르기 → store.local.js
   dom.js, icons.js    화면 만들기 도우미
 spaces/
-  writing/            작품
+  writing/            서재 (글, 세계, 읽은 책)
   world/              세계를 다루는 도구. 혼자 열리는 화면은 없고 작품이 빌려 씀
-  _basic/             '준비 중' 화면 (장사, 경제)
+  _basic/             '준비 중' 화면 (가게, 시장)
   _template/          새 공간을 만들 때 복사하는 빈 틀
-assets/fonts, assets/logo.png, assets/app-*.png (앱 그림)
+assets/fonts, assets/logo.svg (흰 그림, 바탕은 포인트 색), assets/app-*.png (앱·탭 아이콘, 주황 바탕)
 ```
 
 - `core/`는 `spaces/` 파일을 import하지 않음. 예외는 `registry.js`의 동적 import
@@ -69,10 +69,10 @@ assets/fonts, assets/logo.png, assets/app-*.png (앱 그림)
 |---|---|
 | `#/home` (또는 빈 주소, 모르는 주소) | 홈 |
 | `#/profile` `#/settings` | 프로필, 설정 |
-| `#/s/ideacard-1` | 작품 책장 |
+| `#/s/ideacard-1` | 서재 첫 화면(책장) |
 | `#/s/ideacard-1/<작품 id>` | 작품 하나. 뒤에 `/<세계 파일 id>`가 붙으면 그 세계부터 |
 | `#/s/ideacard-1/new` `new-world` | 책장에서 새로 만들기 창을 바로 엶 |
-| `#/s/ideacard-4` `#/s/ideacard-3` | 장사, 경제 (준비 중) |
+| `#/s/ideacard-4` `#/s/ideacard-3` | 가게, 시장 (준비 중) |
 
 공간 id(`ideacard-N`)는 저장된 내용과 이어져 있어서 이름이 바뀌어도 그대로 둠.
 
@@ -106,7 +106,7 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 - `registry.js`의 `home` = 홈에 보여 줄 것을 내주는 파일 (최근 작업, 쓰던 글)
 - React 공간은 `mount`에서 `createRoot(root).render(...)`, `unmount`에서 해제. 설치 없이 쓰려면 esm.sh + htm
 
-### 작품 (`spaces/writing/`, id는 `ideacard-1`)
+### 서재 (`spaces/writing/`, id는 `ideacard-1`)
 
 글과 세계를 한 작품 안에서. 종류는 긴 글 / 짧은 글 / 정리하는 글 / 세계만. 글에 세계를, 세계에 글을 언제든 더할 수 있음.
 
@@ -162,4 +162,4 @@ kv( user_id, space, key, value jsonb, updated_at )   기본키 = (user_id, space
 
 ## 7. 다음에 할 것
 
-작품이 자리를 잡으면 서버(로그인 + 저장), 그다음 장사와 경제. 정산 파일 같은 것은 공개 저장소(GitHub)에 절대 올리지 않기. 자동 백업은 따로 만들지 않고, 2단계에서 로그인 + 서버 저장(Supabase)으로. 프로필은 나중에 "나의 생각의 지도"로 키움
+서재가 자리를 잡으면 서버(로그인 + 저장), 그다음 가게와 시장. 정산 파일 같은 것은 공개 저장소(GitHub)에 절대 올리지 않기. 자동 백업은 따로 만들지 않고, 2단계에서 로그인 + 서버 저장(Supabase)으로. 프로필은 나중에 "나의 생각의 지도"로 키움
