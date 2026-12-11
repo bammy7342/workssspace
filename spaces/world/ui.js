@@ -1,5 +1,5 @@
 // 이 공간만의 그림, 작은 창, 알림 (홈페이지 모양을 쓰지 않으려고 따로 둠)
-import { config } from './config.js';
+
 const PATHS = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   minus: '<path d="M5 12h14"/>',
@@ -20,9 +20,7 @@ const PATHS = {
 
 export function createUI(ctx, root) {
   const { h } = ctx, layer = root.parentElement;
-  const font = id => ctx.fonts.find(f => f.id === id)?.css ?? 'sans-serif';
-  layer.style.setProperty('--wo-font', font(config.font));
-  layer.style.setProperty('--wo-title', font(config.titleFont));
+
   const ic = name => { const i = h('i.wo-ic'); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${PATHS[name]}</svg>`; return i; };
   const tool = (icon, name, onclick, props = {}) => h('button.wo-tool', { title: name, 'aria-label': name, onclick, ...props }, ic(icon));
   // fill(끝내기) → 안에 넣을 것들. 그냥 닫으면 null
@@ -60,7 +58,7 @@ export function createUI(ctx, root) {
   return { ic, tool, modal, sure, ask, toast, layer };
 }
 
-// 위쪽 줄. 왼쪽은 뒤로가기와 컨트롤 버튼이 나오는 자리라 비워 둠
+// 위쪽 줄
 export const topBar = (app, middle, ...right) => app.h('header.wo-top', {}, middle, app.h('div.wo-toptools', {}, ...right));
 
 export const day = at => {

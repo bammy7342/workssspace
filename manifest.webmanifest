@@ -1,0 +1,16 @@
+{
+  "name": "ex works space",
+  "short_name": "ex works space",
+  "description": "생각을 작업으로 키우는 개인 작업공간",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f1f1f3",
+  "theme_color": "#f1f1f3",
+  "icons": [
+    { "src": "assets/app-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/app-full.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

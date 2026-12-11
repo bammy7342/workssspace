@@ -1,8 +1,5 @@
-// 세계관 공간에서 바꿀 만한 값
+// 세계를 다루는 도구에서 바꿀 만한 값
 export const config = {
-  font: 'dodum',          // 화면 글꼴 (core/fonts.js의 id)
-  titleFont: 'batang',    // 제목 글꼴
-
   // 처음에 고르는 모양. 구조는 모두 같고 생김새와 이름만 다름
   // 새 모양 추가: 여기에 한 줄 + shapes.js에 같은 이름으로 가운데 물체 만들기
   // levels = 깊이마다 부르는 이름 (마지막 것은 그 아래로 계속), base = 생각이 놓이는 바탕(paint.js의 BASES), tag = 이름이 놓이는 높이
@@ -27,8 +24,8 @@ export const config = {
   // 물감. 첫 가지마다 차례로 쓰고, 그 아래는 같은 색을 이어받음 (노란색은 안 씀)
   colors: { sage: '#9fc0a0', sky: '#9bbfd9', lilac: '#b7a5d6', rose: '#e0a6b4', teal: '#86bcb9', coral: '#e5a593', slate: '#9aa6bd' },
 
-  // 소설 매니지먼트를 켰을 때 쓰는 분류. 글쓰기툴의 긴 글도 이것을 그대로 씀
-  // mark = 처음 얹는 그림, paint = 처음 칠하는 색(colors의 이름), color가 있는 것만 글쓰기툴 관계도에 점으로 나옴
+  // 소설 매니지먼트를 켰을 때 쓰는 분류. 작품 공간도 이것을 그대로 씀
+  // mark = 처음 얹는 그림, paint = 처음 칠하는 색(colors의 이름), color가 있는 것만 관계도에 점으로 나옴
   kinds: {
     back:   { name: '세계 배경', icon: 'photo', hint: '시대, 규칙, 분위기',  mark: 'mountain', paint: 'slate' },
     story:  { name: '스토리',    icon: 'files', hint: '줄거리, 복선, 결말',  mark: 'star',     paint: 'coral' },

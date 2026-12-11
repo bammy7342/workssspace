@@ -1,18 +1,20 @@
-// 글쓰기툴에서 바꿀 만한 값은 모두 여기. 색은 style.css 맨 위
+// 작품 공간에서 바꿀 만한 값은 모두 여기. 색은 core/core.css 맨 위와 style.css 맨 위
 export const config = {
   goal: 500,          // 처음 하루 목표 (글자)
   font: 'suit',       // 새 글의 본문 글꼴 (core/fonts.js의 id). 글마다 따로 바꿀 수 있음
-  uiFont: 'pretendard',   // 메뉴와 버튼 글꼴. 홈페이지 글꼴과 상관없음
-  launch: 800,        // 앱이 켜지는 화면을 보여 주는 시간 (1000 = 1초). 0이면 바로 열림
+
   versions: 20,       // 글 하나에 남겨 두는 지난 버전 수
   versionEvery: 10,   // 쓰는 동안 지난 버전을 남기는 간격 (분)
 
-  // 글 종류 = 첫 화면의 카테고리. 나중에 바꿀 수 있음
+  // 작품 종류. 나중에 바꿀 수 있음. 모든 종류에 세계를 더할 수 있음
   types: {
+    long:  { name: '긴 글',       note: '소설, 책. 장으로 나눠 써요', icon: 'book' },
     short: { name: '짧은 글',     note: '일기, 에세이, 블로그', icon: 'pen' },
-    long:  { name: '긴 글',       note: '소설, 책. 세계관과 챕터', icon: 'book' },
     plan:  { name: '정리하는 글', note: '기획서, 공부 노트', icon: 'list' },
+    world: { name: '세계만',      note: '글은 나중에, 세계부터', icon: 'planet' },
   },
+  // 세계가 없는 작품의 표지 색. 작품마다 하나씩 정해짐
+  covers: ['#e9b7a4', '#a9c3dd', '#b3cdb4', '#c3b6de', '#e2b3bf', '#a3c7c5'],
   // 정리하는 글의 틀. 한 줄 = 틀 하나, heads = 미리 적혀 있는 제목들
   plans: [
     { name: '기획서',    heads: ['한 줄 요약', '왜 하나요', '무엇을 만드나요', '누가 쓰나요', '할 일과 순서'] },

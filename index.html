@@ -1,12 +1,14 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="light" data-accent="orange">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#e9e9f1">
+  <meta name="theme-color" content="#d9dbe0">
   <title>ex works space</title>
-  <script>/* 어둡게를 골랐으면 켤 때 하얗게 번쩍이지 않게 먼저 적용 (나머지는 core/theme.js) */
-    try { if (localStorage.getItem("ws:_core:theme")?.includes("dark")) document.documentElement.dataset.theme = "dark"; } catch {}
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="assets/app-192.png">
+  <script>/* 켤 때 번쩍이지 않게 고른 테마와 색을 먼저 적용 (나머지는 core/theme.js) */
+    try { for (const k of ["theme", "accent"]) { const v = JSON.parse(localStorage.getItem("ws:_core:" + k)); if (v) document.documentElement.dataset[k] = v; } } catch {}
   </script>
   <link rel="stylesheet" href="core/fonts.css">
   <link rel="stylesheet" href="core/core.css">

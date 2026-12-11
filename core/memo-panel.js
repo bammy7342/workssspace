@@ -1,6 +1,6 @@
 // 컨트롤 센터: 오른쪽에서 나오는 팝업. 첫 화면은 큰 아이콘(tiles), 메모와 포스트잇도 이 안에서 봄
 // 어느 화면에서든 openPanel()로 엶
-import { config, menuName } from './config.js';
+import { config } from './config.js';
 import { h, sure } from './dom.js';
 import { listTopics } from './topics.js';
 import { createStore } from './store.js';
@@ -38,7 +38,7 @@ export async function openPanel({ tab = 'memo', id = null, topic = null } = {}) 
     ...(await oldFolders()).map(f => [`f:${f}`, f]),
   ]);
   const canStick = topics.some(t => t.id === here());     // 포스트잇은 ideapage 안에서만 새로 붙일 수 있음
-  const placeName = p => topics.find(t => t.id === p)?.title ?? menuName(p);
+  const placeName = p => topics.find(t => t.id === p)?.title ?? config.menu.find(m => m.id === p)?.label;      // 없어진 화면이면 빈 값 → 떼어 둔 것처럼 보임
   const picker = value => {
     const s = h('select.memo-tag', { 'aria-label': names.topic }, h('option', { value: '', text: `${names.topic} 없음` }),
       ...[...labels].map(([v, t]) => h('option', { value: v, text: t })));
@@ -110,8 +110,8 @@ export async function openPanel({ tab = 'memo', id = null, topic = null } = {}) 
   const stickyCard = s => {
     const place = s.stick && placeName(s.stick.place);
     const go = async () => {
-      if (!s.stick) await stickies.patch(s.id, { stick: { place: here(), x: .3, y: .3, open: true } });
-      const at = s.stick?.place ?? here();
+      if (!place) await stickies.patch(s.id, { stick: { place: here(), x: .3, y: .3, open: true } });
+      const at = place ? s.stick.place : here();
       await close?.();
       goSticky(s.id, at, topics.some(t => t.id === at));
     };
@@ -162,7 +162,7 @@ export async function openPanel({ tab = 'memo', id = null, topic = null } = {}) 
     drawHead();
     const top = tab === 'memo' ? await memoForm()
       : canStick ? h('button.solid.sticky-new', { text: `새 ${names.sticky} 붙이기`, onclick: () => newSticky() })
-      : h('p.sticky-hint', { text: `새 ${names.sticky}은 아이디어 ${names.topic} 안에서 붙일 수 있어요` });
+      : h('p.sticky-hint', { text: `새 ${names.sticky}은 ${names.topic} 안에서 붙일 수 있어요` });
     body.replaceChildren(top, chips, listBox);
     await drawList();
     top.querySelector('input')?.focus({ preventScroll: true });

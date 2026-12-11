@@ -4,8 +4,9 @@ import { MARK, clean, forEdit, fromText } from './text.js';
 
 const cmd = (name, value) => document.execCommand(name, false, value);
 
-// host = 메뉴가 떠 있을 칸(position: relative), onNote가 있으면 메뉴에 '첨삭'이 생김
-export function createBody(app, host, { html, onInput, onNote }) {
+// host = 메뉴가 떠 있을 칸(position: relative), onNote가 있으면 메뉴에 '첨삭'이, onAdd(고른 글)가 있으면 '세계에 추가'가 생김
+// onName(id) = 세계에 있는 이름을 눌렀을 때. 이름은 names()로 알려 줌
+export function createBody(app, host, { html, onInput, onNote, onAdd, onName }) {
   const { h } = app;
   const el = h('div.w-body', { contenteditable: 'true', role: 'textbox', 'aria-multiline': 'true', 'aria-label': '본문', spellcheck: 'false' });
   let range = null, down = false, quiet = false;      // quiet = 찾기로 골랐을 때는 메뉴를 띄우지 않음
@@ -63,6 +64,7 @@ export function createBody(app, host, { html, onInput, onNote }) {
     ['인용', 'w-t-q', () => block('blockquote'), () => !!within('blockquote')],
     ['목록', 'w-t-l', () => cmd('insertUnorderedList'), () => !!within('ul')],
     ...(onNote ? [['첨삭', 'w-t-n', () => onNote(), () => !!within('a')]] : []),
+    ...(onAdd ? [['세계에 추가', 'w-t-w', () => { const t = sel().toString(); sel().collapseToEnd(); onAdd(t); }, () => false]] : []),
   ].map(([name, cls, run, on]) => Object.assign(h('button.' + cls, { text: name, onclick: () => { run(); showMenu(); } }), { on }));
   const menu = h('div.w-menu', { hidden: '', role: 'toolbar', 'aria-label': '글 꾸미기' }, ...tools);
   for (const t of ['pointerdown', 'mousedown']) menu.addEventListener(t, e => e.preventDefault());      // 고른 글씨가 풀리지 않게
@@ -88,6 +90,32 @@ export function createBody(app, host, { html, onInput, onNote }) {
   document.addEventListener('pointerup', onUp);
   host.append(menu);
 
+  // ── 글 속의 세계 이름. 글은 건드리지 않고 밑에 점선만 그림 (CSS Custom Highlight) ──
+  let hits = [];      // [{ id, range }]
+  function names(list) {
+    hits = [];
+    if (!window.Highlight) return;
+    const words = list.filter(x => x.name.trim().length > 1).map(x => ({ id: x.id, word: x.name.trim() })).sort((a, b) => b.word.length - a.word.length);
+    const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (words.length && walk.nextNode()) {
+      const node = walk.currentNode, used = [];
+      for (const { id, word } of words) for (let i = node.data.indexOf(word); i >= 0; i = node.data.indexOf(word, i + word.length)) {
+        const end = i + word.length;
+        if (used.some(([a, b]) => i < b && end > a)) continue;      // 긴 이름이 먼저
+        used.push([i, end]);
+        const range = document.createRange();
+        range.setStart(node, i); range.setEnd(node, end);
+        hits.push({ id, range });
+      }
+    }
+    CSS.highlights.set('w-name', new Highlight(...hits.map(x => x.range)));
+  }
+  el.addEventListener('click', e => {
+    if (!onName || !sel().isCollapsed) return;
+    const on = hits.find(x => [...x.range.getClientRects()].some(r => e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom));
+    if (on) onName(on.id);
+  });
+
   const back = () => {            // 마지막으로 커서가 있던 곳으로
     const at = range;
     el.focus();
@@ -102,7 +130,7 @@ export function createBody(app, host, { html, onInput, onNote }) {
     return true;
   };
   return {
-    el, menu, showMenu, picked, anchors,
+    el, menu, showMenu, picked, anchors, names,
     focus: () => el.focus(),
     undo: () => { el.focus(); cmd('undo'); },
     redo: () => { el.focus(); cmd('redo'); },
@@ -137,6 +165,7 @@ export function createBody(app, host, { html, onInput, onNote }) {
       }
     },
     destroy() {
+      window.CSS?.highlights?.delete('w-name');
       document.removeEventListener('selectionchange', onSelect);
       document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('pointerup', onUp);

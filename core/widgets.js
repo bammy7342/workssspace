@@ -1,22 +1,73 @@
-// 대시보드에 올리는 위젯 종류. 새 종류 = 여기에 하나 추가하면 추가 메뉴에 나옴
-//   name   추가 메뉴의 이름      size  처음 크기: s 작게, w 가로로 길게, t 세로로 길게, l 크게
-//   look   'white' 'black' 'glass' 'photo'      once  하나만 올릴 수 있음
-//   title  카드 위쪽 글씨 (없으면 안 보임)
+// 홈 오른쪽 정보 칸에 넣는 것. 새 종류 = 여기에 하나 추가하면 고르는 목록에 나옴
+//   name   고르는 목록의 이름      title  칸 위쪽 글씨 (없으면 안 보임)
 //   draw(box, data, save)  내용 그리기. data = 이 위젯에 저장된 값, save(값) = 저장
 //                          정리할 게 있으면 함수를 돌려줌
 import { config } from './config.js';
 import { h } from './dom.js';
 import { photoInput } from './photo.js';
 import { openPanel, when } from './memo-panel.js';
-import { listTopics } from './topics.js';
-import { tint } from './registry.js';
-import { memos, label, isEmpty, enterTo } from './memo-data.js';
+import { memos, label, isEmpty } from './memo-data.js';
+import { fetchOften, rates } from './net.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
+const retry = (box, run) => box.replaceChildren(h('p.info-hint', { text: '지금은 가져올 수 없어요' }), h('button.chip', { text: '다시 해 보기', onclick: run }));
+
+// 날씨 번호(WMO) → [이름, 그림]
+const SKY = [[0, '맑음', 'sun'], [2, '구름 조금', 'suncloud'], [3, '흐림', 'cloud'], [48, '안개', 'fog'], [67, '비', 'rain'], [77, '눈', 'snow'], [82, '소나기', 'rain'], [86, '눈', 'snow'], [99, '천둥 번개', 'storm']];
+const skyOf = code => SKY.find(([max]) => code <= max) ?? SKY[0];
+
 export const widgets = {
+  // 날씨: Open-Meteo (열쇠 없이 무료, 혼자 쓰는 동안. 돈을 버는 서비스가 되면 유료 약관 확인). data = 고른 도시 이름
+  weather: {
+    name: '날씨',
+    async draw(box, data, save) {
+      let city = config.cities.find(c => c[0] === data) ?? config.cities[0], off = false;
+      const run = async () => {
+        const [name, lat, lon] = city;
+        const got = await fetchOften('weather:' + name, `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FSeoul&forecast_days=5`, 30);
+        if (off || name !== city[0]) return;
+        const pick = h('select.city', { 'aria-label': '도시' }, ...config.cities.map(c => h('option', { value: c[0], text: c[0] })));
+        pick.value = name;
+        pick.addEventListener('change', () => { city = config.cities.find(c => c[0] === pick.value); save(city[0]); run(); });
+        if (!got) { retry(box, run); box.prepend(pick); return; }
+        const { current: c, daily: d } = got.data, deg = v => Math.round(v) + '°', [, text, icon] = skyOf(c.weather_code);
+        box.replaceChildren(
+          h('div.sky', {}, h('i', { icon }), h('b', { text: deg(c.temperature_2m) }), h('span', {}, pick, h('small', { text: `${text} · 체감 ${deg(c.apparent_temperature)}` }))),
+          h('div.sky-days', {}, ...d.time.slice(0, 5).map((t, i) => h('span', { title: `${skyOf(d.weather_code[i])[1]}, 비 올 확률 ${d.precipitation_probability_max[i] ?? 0}%` },
+            h('small', { text: i ? DAYS[new Date(t + 'T00:00').getDay()] : '오늘' }), h('i', { icon: skyOf(d.weather_code[i])[2] }), h('b', { text: deg(d.temperature_2m_max[i]) }), h('small', { text: deg(d.temperature_2m_min[i]) })))),
+          h('small.from', { text: `${got.stale ? '인터넷이 안 돼서 앞서 받은 정보예요 · ' : ''}${when(got.at)} 기준 · Open-Meteo` }));
+      };
+      await run();
+      const timer = setInterval(run, 30 * 60000);
+      return () => { off = true; clearInterval(timer); };
+    },
+  },
+
+  // 환율: Frankfurter (유럽중앙은행 기준, 하루 한 번, 열쇠 없이 무료)
+  rate: {
+    name: '환율', title: '환율',
+    async draw(box) {
+      const run = async () => {
+        const got = await rates();
+        if (!got) return retry(box, run);
+        const last = got.date;
+        box.replaceChildren(...config.money.map(([code, name, unit]) => {
+          const list = got.of(code, unit), now = list.at(-1), diff = now - (list.at(-2) ?? now);
+          const lo = Math.min(...list), hi = Math.max(...list), line = list.map((v, i) => `${i / Math.max(1, list.length - 1) * 60},${18 - (v - lo) / (hi - lo || 1) * 16}`).join(' ');
+          const graph = h('i.spark', { title: '최근 한 달' });
+          graph.innerHTML = `<svg viewBox="0 -1 60 21" preserveAspectRatio="none"><polyline points="${line}"/></svg>`;
+          const won = v => v.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+          return h('div.money', {}, h('span', {}, h('b', { text: name }), h('small', { text: `${unit} ${code}` })), graph,
+            h('span', {}, h('b', { text: won(now) + '원' }), h('small', { text: `${diff >= 0 ? '▲' : '▼'} ${won(Math.abs(diff))}` })));
+        }), h('small.from', { text: `${got.stale ? '인터넷이 안 돼서 앞서 받은 정보예요 · ' : ''}${last.getMonth() + 1}월 ${last.getDate()}일 기준, 하루 한 번 · 유럽중앙은행` }));
+      };
+      await run();
+    },
+  },
+
   clock: {
-    name: '시계', size: 's', look: 'black',
+    name: '시계',
     draw(box) {
       const time = h('b'), date = h('span');
       const tick = () => {
@@ -32,7 +83,7 @@ export const widgets = {
   },
 
   photo: {
-    name: '사진', size: 'l', look: 'photo',
+    name: '사진',
     draw(box, data, save) {
       const file = photoInput(async src => { if (await save(src)) show(src); });
       const pick = h('button.photo-pick', { icon: 'photo', onclick: () => file.click() });
@@ -50,7 +101,7 @@ export const widgets = {
   },
 
   calendar: {
-    name: '달력', size: 't', look: 'white',
+    name: '달력',
     draw(box) {
       const now = new Date();
       let y = now.getFullYear(), m = now.getMonth();
@@ -76,35 +127,8 @@ export const widgets = {
     },
   },
 
-  memo: {
-    name: config.names.write, title: config.names.write, size: 's', look: 'white',
-    draw(box, data, save) {                      // data = 저장 전에 쓰던 { title, text }
-      const title = h('input.memo-title', { placeholder: '제목', 'aria-label': '제목' });
-      const text = h('textarea.memo-quick', { placeholder: '내용', 'aria-label': '내용' });
-      title.value = data?.title ?? '';
-      text.value = (typeof data === 'string' ? data : data?.text) ?? '';
-      for (const el of [title, text]) el.addEventListener('input', () => save({ title: title.value, text: text.value }));
-      enterTo(title, text);
-      const keep = async () => {
-        const m = { title: title.value.trim(), text: text.value.trim() };
-        if (isEmpty(m)) { title.focus(); return; }
-        await memos.add(m);
-        title.value = text.value = '';
-        await save(null);
-        btn.textContent = '저장했어요';
-        clearTimeout(timer);
-        timer = setTimeout(() => { btn.textContent = '저장'; }, 1500);
-        title.focus();
-      };
-      text.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) keep(); });
-      const btn = h('button.memo-keep', { text: '저장', title: 'Ctrl + Enter', onclick: keep });
-      let timer = 0;
-      box.append(h('div.memo-line', {}, title, btn), text);
-    },
-  },
-
   recent: {
-    name: `최근 ${config.names.memo}`, title: `최근 ${config.names.memo}`, size: 's', look: 'glass', once: true,
+    name: `최근 ${config.names.memo}`, title: `최근 ${config.names.memo}`,
     async draw(box) {
       const fill = async () => {
         const all = (await memos.list()).filter(m => !isEmpty(m))
@@ -119,20 +143,8 @@ export const widgets = {
     },
   },
 
-  topics: {
-    name: `내 ${config.names.topic}`, title: `내 ${config.names.topic}`, size: 's', look: 'glass', once: true,
-    async draw(box) {
-      const all = await listTopics();
-      box.append(h('div.topic-tags', {}, ...all.map(t => {
-        const a = h('a.topic-tag', { href: `#/s/${t.id}`, text: t.title });
-        a.style.setProperty('--tint', tint(t.color));
-        return a;
-      })));
-    },
-  },
-
   todo: {
-    name: '할 일', title: '할 일', size: 's', look: 'white',
+    name: '할 일', title: '할 일',
     draw(box, data, save) {
       let items = data || [];                    // [{ text, done }]
       const list = h('div.todo-list');
@@ -160,7 +172,7 @@ export const widgets = {
   },
 
   motto: {
-    name: '한 줄 다짐', size: 's', look: 'glass',
+    name: '한 줄 다짐',
     draw(box, data, save) {
       const ta = h('textarea.motto', { rows: 1, maxlength: 60, placeholder: '늘 보고 싶은 문장', 'aria-label': '한 줄 다짐', spellcheck: 'false' });
       ta.value = data || '';

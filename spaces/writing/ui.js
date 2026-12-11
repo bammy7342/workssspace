@@ -1,4 +1,4 @@
-// 글쓰기툴만의 그림, 작은 창, 알림. 홈페이지 모양을 쓰지 않으려고 따로 둠
+// 작품 공간의 그림, 작은 창, 알림
 const PATHS = {
   pen:    '<path d="M4.5 19.5l1-4L16 5l3 3L8.5 18.5z"/>',
   book:   '<path d="M12 6.5C10 5 7 4.500 4 5v13.500c3-.5 6 0 8 1.500 2-1.500 5-2 8-1.500V5c-3-.5-6 0-8 1.500z"/><path d="M12 6.500V20"/>',
@@ -28,6 +28,7 @@ const PATHS = {
   photo:  '<rect x="4" y="5" width="16" height="14" rx="1.500"/><path d="M4.500 17l5-5 4 4 2.500-2.500 3.500 3.500"/><circle cx="15" cy="9" r="1.300"/>',
   save:   '<path d="M5 4.500h11l3 3v12H5z"/><path d="M8.500 4.500v5h6v-5M8 19.500v-6h8v6"/>',
   planet: '<circle cx="12" cy="12" r="5.500"/><path d="M7.200 14.800C4 17 2.600 18.800 3.300 19.600c1 1.100 6-1.700 10.700-6.200s7.600-8.600 6.700-9.500c-.8-.8-3 .6-5.400 2.900"/>',
+  back:   '<path d="M19 12H5M11 6l-6 6 6 6"/>',
   enter:  '<path d="M6 5v8h12M14 9l4 4-4 4"/>',
 };
 
@@ -86,6 +87,3 @@ export function createUI(ctx, root) {
   return { ic, tool, ask, choose, sure, toast, layer };
 }
 
-// 위쪽 줄. 왼쪽은 뒤로가기와 컨트롤 버튼이 나오는 자리라 비워 둠
-export const titleBar = (app, name, ...right) => app.h('header.w-titlebar', {},
-  app.h('span.w-app', { text: app.title }), app.h('span.w-docname', { text: name }), app.h('div.w-titletools', {}, ...right));

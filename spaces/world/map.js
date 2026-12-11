@@ -1,7 +1,8 @@
-// 세계 하나를 여는 화면: 3D 마인드맵 + 오른쪽 메모 칸. 글쓰기툴 안에서도 같은 화면을 씀(embed)
+// 세계 하나를 여는 화면: 3D 마인드맵 + 오른쪽 메모 칸. 작품 공간이 share.js를 거쳐서 씀
 import { config } from './config.js';
 import { uid } from './data.js';
-import { picture, mix, random } from './paint.js';
+import { picture } from './paint.js';
+import { colorOf as colorIn, lookOf, depthOf as depthIn, toScene } from './look.js';
 import { createScene, portrait } from './scene.js';
 import { pickLand } from './land.js';
 import { topBar, day } from './ui.js';
@@ -12,15 +13,13 @@ const ME = 'map';      // 이 화면이 고쳤다는 표시
 const KINDS = Object.entries(config.kinds);
 
 // hold = 열어 둔 세계(doc.js). 저장과 닫기는 부른 쪽이 함
-export async function renderMap(root, app, hold, { embed = false } = {}) {
+// places(생각) = 이 생각이 나오는 글 [{ text, run }], onHere = 보는 생각이 바뀐 뒤
+export async function renderMap(root, app, hold, { places = () => [], onHere = () => {} } = {}) {
   const { h, ic, tool } = app;
   const { file, doc, shape, node, kids, path, level, nameOf } = hold;
-  const depthOf = n => path(n.id).length - 1;
-  // 색을 따로 안 고른 생각은 위의 색을 이어받음
-  const colorOf = n => { for (let x = n; x && x.id !== 'root'; x = node(x.parent)) if (config.colors[x.color]) return config.colors[x.color]; return config.colors.sage; };
-  const lookOf = id => Math.floor(random(id)() * 3);
+  const depthOf = n => depthIn(hold, n), colorOf = n => colorIn(hold, n);
   const touch = () => hold.touch(ME);
-  let here = node(hold.here) ? hold.here : 'root', open = !embed || root.clientWidth > 560, gone = false;      // 글쓰기툴의 좁은 칸에서는 메모 칸을 접고 시작
+  let here = node(hold.here) ? hold.here : 'root', open = root.clientWidth > 560, gone = false;      // 좁은 칸에서는 메모 칸을 접고 시작
   let only = null;      // 모아 보는 분류 (소설 매니지먼트)
 
   const state = h('span.wo-state', { role: 'status' });
@@ -51,8 +50,8 @@ export async function renderMap(root, app, hold, { embed = false } = {}) {
       },
     });
   } catch {
-    root.replaceChildren(topBar(app, h('span.wo-app', { text: app.title })), h('p.wo-empty', { text: '이 브라우저에서 3D를 켤 수 없어요. 크롬이나 엣지의 설정에서 하드웨어 가속을 켜 주세요.' }));
-    return () => offs.forEach(f => f());
+    root.replaceChildren(h('p.wo-empty', { text: '이 브라우저에서 3D를 켤 수 없어요. 크롬이나 엣지의 설정에서 하드웨어 가속을 켜 주세요.' }));
+    return { off: () => offs.forEach(f => f()), go() {} };
   }
   host.append(labels, filter, hint);
 
@@ -124,7 +123,7 @@ export async function renderMap(root, app, hold, { embed = false } = {}) {
   }
   // 공간에 지금 내용을 넘김
   function feed() {
-    scene.set(doc.nodes.map(n => ({ id: n.id, parent: n.parent, p: [...n.p], depth: depthOf(n), mark: n.mark, color: colorOf(n), loose: n.loose, line: mix(colorOf(n), '#4a4358', .42), kind: lookOf(n.id) })), doc.links);
+    scene.set(toScene(hold), doc.links);
     for (const [id, el] of tags) if (!node(id)) { el.remove(); tags.delete(id); }
     for (const n of hold.items()) {
       if (!tags.has(n.id)) { const el = h('span.wo-tag'); tags.set(n.id, el); labels.append(el); }
@@ -145,8 +144,7 @@ export async function renderMap(root, app, hold, { embed = false } = {}) {
       kindChip(k ? `${v.name} ${ofKind(k).length || ''}`.trim() : v.name, only === k, () => { only = k; go('root'); })));
     scene.only(only && ofKind(only).map(n => n.id));
   }
-  const novel = h('button.wo-switch', { title: '세계 배경, 스토리, 인물, 장소, 개념으로 나눠서 보기', onclick: () => { hold.set({ novel: !file.novel }, ME); drawNovel(); drawFilter(); draw(); } }, h('i'), h('span', { text: '소설 매니지먼트' }));
-  const drawNovel = () => novel.setAttribute('aria-pressed', String(!!file.novel));
+
 
   // ── 움직이기, 만들기, 지우기 ──
   // 만들어 놓고 아무것도 안 적은 생각은 떠날 때 치움
@@ -155,7 +153,7 @@ export async function renderMap(root, app, hold, { embed = false } = {}) {
   function go(id, focusName = false) {
     if (id !== here) tidy(node(here));
     here = hold.here = node(id) ? id : 'root'; open = true;
-    feed(); scene.look(here); draw();
+    feed(); scene.look(here); draw(); onHere();
     if (focusName) panel.querySelector('.wo-name')?.focus();
   }
   const add = (parent, dir) => go(hold.add({ parent, dir, face: scene.face(), kind: parent === 'root' ? only : null, fresh: true }, ME).id, true);
@@ -194,10 +192,7 @@ export async function renderMap(root, app, hold, { embed = false } = {}) {
     return [h('b', { text: title }), input, out];
   });
 
-  // ── 저장 버튼과 지난 버전 ──
-  async function save() {
-    try { await hold.keep(); state.textContent = '저장됨'; app.toast('저장했어요. 지난 버전에도 남겼어요'); } catch { app.toast('저장하지 못했어요. 저장 공간이 부족할 수 있어요'); }
-  }
+  // ── 지난 버전 (저장 버튼은 이 화면을 연 쪽에 있음) ──
   async function history() {
     const all = await hold.olds();
     const v = await app.modal('.wo-find', '지난 버전', end => [h('b', { text: '지난 버전' }), h('p', { text: `저장 버튼을 누를 때마다 남아요. 최근 ${config.versions}개까지 있어요.` }),
@@ -238,6 +233,9 @@ export async function renderMap(root, app, hold, { embed = false } = {}) {
     const under = gather ? ofKind(only) : kids(here).filter(x => !x.loose), loose = isRoot && !gather ? kids('root').filter(x => x.loose) : [];
     const parts = [part(gather ? `${next} 모아 보기` : `여기서 이어진 ${next}`, ...under.map(x => line(x, gather ? null : tool('cut', `${nameOf(x)} 끊기`, () => cut(x)))),
       h('button.wo-btn.wide', { title: 'Ctrl+Enter', onclick: () => add(here) }, ic('plus'), h('span', { text: gather ? `새 ${next}` : `${next} 잇기` })))];
+    // 이 생각의 이름이 나오는 글
+    const seen = isRoot ? [] : places(n);
+    if (seen.length) parts.unshift(part('나오는 글', h('div.wo-kinds', {}, ...seen.map(s => kindChip(s.text, false, s.run)))));
     // 지형을 고르기 전에 만든 행성은 딱 한 번 고를 수 있음
     if (isRoot && shape.land && !file.land) parts.push(part('지형', h('p.wo-note', { text: '이 행성은 지형을 한 번만 고를 수 있어요. 이어 둔 것은 그대로 있어요.' }),
       h('button.wo-btn.wide', { onclick: async () => {
@@ -279,33 +277,32 @@ export async function renderMap(root, app, hold, { embed = false } = {}) {
 
   const onKey = e => {
     if (document.querySelector('dialog[open]') || e.isComposing) return;
-    if (embed && e.target !== document.body && !root.contains(e.target)) return;      // 글쓰기툴의 다른 칸에서 친 것
+    if (e.target !== document.body && !root.contains(e.target)) return;      // 다른 칸에서 친 것
     if (e.key === 'Enter' && e.ctrlKey) { e.preventDefault(); add(here); }
-    if (!embed && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); save(); }
+
     if (e.key === 'Escape') { if (e.target.closest?.('.wo-panel')) e.target.blur(); else if (here !== 'root') go(node(here).parent); }
   };
   document.addEventListener('keydown', onKey);
   offs.push(hold.on(from => {      // 다른 화면에서 고쳤을 때
     if (from === ME) return;
-    drawNovel();
     if (!node(here)) go('root'); else { feed(); draw(); }
   }));
 
   root.replaceChildren(
-    topBar(app, crumbs, state, novel,
+    topBar(app, crumbs, state,
       tool('search', '찾기', async () => { const id = await pick('어디로 갈까요?', hold.items()); if (id) go(id); }),
       tool('home', `${shape.name} 전체 보기`, () => { only = null; go('root'); }), tool('minus', '멀리', () => scene.zoom(1.25)), tool('plus', '가까이', () => scene.zoom(.8)),
-      tool('clock', '지난 버전', history), tool('panel', '메모 칸 접기/펴기', () => { open = !open; draw(); }),
-      embed ? null : h('button.wo-btn.wo-save', { title: 'Ctrl+S', onclick: save }, ic('save'), h('span', { text: '저장' }))),
+      tool('clock', '지난 버전', history), tool('panel', '메모 칸 접기/펴기', () => { open = !open; draw(); })),
     h('div.wo-work', {}, host, panel));
-  drawNovel(); feed(); scene.look(here); draw();
+  feed(); scene.look(here); draw();
+  app.onTheme(() => { if (!gone) scene.repaint(); });
   if (!file.name) panel.querySelector('.wo-name').focus();
 
-  return () => {
+  return { go, off: () => {
     gone = true;
     document.removeEventListener('keydown', onKey);
     offs.forEach(f => f());
     tidy(node(here));
     scene.destroy();
-  };
+  } };
 }

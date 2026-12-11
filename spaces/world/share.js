@@ -1,4 +1,4 @@
-// 다른 공간(글쓰기툴)에 빌려주는 것. 다른 공간은 이 폴더를 모르고 ctx.borrow('world')로만 받음
+// 다른 공간(작품)에 빌려주는 것. 세계는 혼자 열리는 화면이 없고 늘 작품 안에서 열림. 다른 공간은 이 폴더를 모르고 ctx.borrow('world')로만 받음
 import { config } from './config.js';
 import { createData } from './data.js';
 import { openDoc } from './doc.js';
@@ -26,7 +26,7 @@ export function share(ctx) {
     create: ({ shape, name = '', novel = false, land }) => data.create(shape, { name, novel, stay: true, ...(land ? { land } : {}) }),
     tie: id => data.patch(id, { stay: true }),
     open: id => openDoc(data, id),
-    // 예전 글쓰기툴의 세계 { items, links }를 행성 파일로. 같은 id가 이미 있으면 그대로 둠
+    // 예전에 글 안에 저장하던 세계 { items, links }를 행성 파일로. 같은 id가 이미 있으면 그대로 둠
     async adopt({ id, name, at, items, links }) {
       if (await data.find(id)) return id;
       const nodes = [{ id: 'root', parent: null, name: '', text: '', p: [0, 0, 0] }];
@@ -38,14 +38,15 @@ export function share(ctx) {
       await data.create('planet', { id, name, novel: true, stay: true, at, count: items.length });
       return id;
     },
-    // el 안에 3D 화면을 엶. 돌려준 함수로 닫음
-    async mount(el, hold) {
+    // el 안에 3D 화면을 엶. { go(생각 id), off() }. more = map.js의 places, onHere
+    async mount(el, hold, more) {
       style();
       const { renderMap } = await import('./map.js');
       const root = ctx.h('div.space-root'), box = ctx.h('div.space-world.wo-embed', {}, root);
       el.replaceChildren(box);
       const app = Object.assign(Object.create(ctx), createUI(ctx, root));
-      return renderMap(root, app, hold, { embed: true });
+      return renderMap(root, app, hold, more);
     },
+    remove: id => data.remove(id),      // 되돌리는 함수를 돌려줌
   };
 }

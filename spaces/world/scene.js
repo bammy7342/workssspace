@@ -9,14 +9,14 @@ THREE.ColorManagement.enabled = false;      // 그린 색 그대로 보이게
 const PAPER = new THREE.Color('#f1f0f6');
 const V = a => new THREE.Vector3(...a);
 
-function makeRenderer(canvas) {
+export function makeRenderer(canvas) {
   const r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   r.outputColorSpace = THREE.LinearSRGBColorSpace;
   return r;
 }
-const shared = px => ({ fade: { value: 1 }, paper: { value: PAPER }, px: { value: px } });
+export const shared = px => ({ fade: { value: 1 }, paper: { value: PAPER }, px: { value: px } });
 
-const scrap = o => o.traverse(x => { x.geometry?.dispose(); x.material?.uniforms?.map?.value?.dispose?.(); x.material?.dispose(); });
+export const scrap = o => o.traverse(x => { x.geometry?.dispose(); x.material?.uniforms?.map?.value?.dispose?.(); x.material?.dispose(); });
 
 // 목록과 고르기 창에 쓰는 물체 그림 한 장. 같은 모양과 지형은 한 번만 그려 둠
 const shots = new Map();
@@ -77,6 +77,8 @@ const lineMat = (color, dashed) => new THREE.ShaderMaterial({
 });
 
 export function createScene(host, { shape, land, onNode, onSurface, onMoved, onFrame, onHover }) {
+  const repaint = () => PAPER.set(getComputedStyle(host).getPropertyValue('--wo-paper').trim() || '#f1f1f3');      // 흐려질 때 섞이는 바탕색
+  repaint();
   const canvas = document.createElement('canvas');
   host.prepend(canvas);
   const renderer = makeRenderer(canvas);
@@ -331,6 +333,7 @@ export function createScene(host, { shape, land, onNode, onSurface, onMoved, onF
   fit.observe(host);
   return {
     set, look, spot,
+    repaint() { repaint(); wake(); },      // 밝게·어둡게가 바뀌었을 때
     setLand(land) { setLand(land); wake(); },
     // 화면의 이 자리에 있는 생각의 id (가운데 물체는 'root'). 그 그림을 살짝 키워서 보여 줌
     pick(e) { const id = hit(e)?.id ?? null; hover = id === 'root' ? null : id; wake(); return id; },

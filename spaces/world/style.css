@@ -1,10 +1,9 @@
-/* 세계관 전용. 홈페이지 테마와 상관없는 그림책 모양: 흰 종이, 연필 선, 옅은 물감 */
+/* 세계 화면. 색은 core/core.css의 변수를 받아 씀 (밝게·어둡게, 포인트 색이 같이 바뀜) */
 .space-world {
-  --wo-paper: #f1f0f6; --wo-card: #fbfafd; --wo-ink: #443d52; --wo-dim: #766e88; --wo-line: #c9c3d6; --wo-press: #e6e2f0; --wo-main: #6f63a3;
-  --wo-rough: 255px 14px 225px 14px / 14px 225px 14px 255px;      /* 손으로 그은 네모 */
-  --wo-sheet: 26px 9px 22px 12px / 12px 22px 10px 26px;         /* 큰 종이 */
-  inset: 0; padding: 0; overflow: hidden; color-scheme: light; color: var(--wo-ink); font-family: var(--wo-font); font-size: 15px;
-  background: radial-gradient(55% 60% at 12% 8%, #dfe9f5 0, transparent 70%), radial-gradient(50% 55% at 92% 90%, #f3dfe6 0, transparent 70%), radial-gradient(45% 50% at 88% 6%, #e6def3 0, transparent 70%), var(--wo-paper);
+  --wo-paper: var(--base); --wo-card: var(--card); --wo-ink: var(--ink); --wo-dim: var(--dim); --wo-line: var(--line); --wo-press: var(--press); --wo-main: var(--main); --wo-on: var(--on-main);
+  --wo-rough: 99px;      /* 버튼 모서리 */
+  --wo-sheet: 22px;      /* 큰 칸 모서리 */
+  inset: 0; padding: 0; overflow: hidden; color: var(--wo-ink); font-family: var(--font-ui); font-size: 14px; background: none;
 }
 .space-world .space-root { position: absolute; inset: 0; display: grid; grid-template-rows: 44px minmax(0, 1fr); }
 .space-world :is(button, input, textarea) { font: inherit; color: inherit; }
@@ -12,23 +11,23 @@
 .space-world :is(h1, h3, p) { margin: 0; }
 .space-world small { color: var(--wo-dim); font-size: 13px; }
 .space-world :focus-visible { outline: 2px solid var(--wo-main); outline-offset: 2px; }
-.space-world ::placeholder { color: #a39cb3; }
-.space-world * { scrollbar-color: #c3bcd2 transparent; scrollbar-width: thin; }
+.space-world ::placeholder { color: var(--wo-dim); }
+.space-world * { scrollbar-color: var(--wo-line) transparent; scrollbar-width: thin; }
 .space-world .wo-ic { display: inline-grid; flex: none; width: 18px; height: 18px; }
 .space-world .wo-tool { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: 50%; color: var(--wo-dim); }
 .space-world .wo-tool:hover { background: var(--wo-press); color: var(--wo-ink); }
-.space-world .wo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 18px; border: 1.5px solid var(--wo-line); border-radius: var(--wo-rough); background: var(--wo-card); white-space: nowrap; transition: background .15s, translate .15s; }
+.space-world .wo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 18px; border: 1px solid var(--wo-line); border-radius: var(--wo-rough); background: var(--wo-card); white-space: nowrap; transition: background .15s, translate .15s; }
 .space-world .wo-btn:hover { background: var(--wo-press); }
 .space-world .wo-btn:active { translate: 0 1px; }
-.space-world .wo-btn.main { border-color: #564b86; background: var(--wo-main); color: #fff; }
-.space-world .wo-btn.main:hover { background: #7f73b4; }
+.space-world .wo-btn.main { border-color: transparent; background: var(--wo-main); color: var(--wo-on); }
+.space-world .wo-btn.main:hover { background: var(--wo-main); filter: brightness(1.07); }
 .space-world .wo-btn.big { height: 48px; padding: 0 26px; font-size: 17px; }
 .space-world .wo-btn.wide { width: 100%; }
-.space-world .wo-input { width: 100%; height: 42px; padding: 0 14px; border: 1.5px solid var(--wo-line); border-radius: var(--wo-rough); background: #fff; }
+.space-world .wo-input { width: 100%; height: 42px; padding: 0 14px; border: 1px solid var(--wo-line); border-radius: var(--wo-rough); background: var(--wo-press); }
 .space-world .wo-empty { padding: 18px 6px; color: var(--wo-dim); line-height: 1.7; word-break: keep-all; }
 
 /* ── 위쪽 줄 ── */
-.space-world .wo-top { position: relative; z-index: 5; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 26px 0 100px; }
+.space-world .wo-top { position: relative; z-index: 5; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0 14px; }
 .space-world .wo-app { color: var(--wo-dim); }
 .space-world .wo-toptools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .space-world .wo-state { margin-right: 8px; color: var(--wo-dim); font-size: 13px; white-space: nowrap; }
@@ -38,40 +37,25 @@
 .space-world .wo-crumbs button:hover { background: var(--wo-press); }
 .space-world .wo-crumbs [aria-current] { flex: none; max-width: 260px; color: var(--wo-ink); font-weight: 700; }
 
-/* ── 첫 화면 ── */
-.space-world .wo-list { overflow-y: auto; padding: 4cqh max(28px, 9cqw) 60px; }
-.space-world .wo-list > header { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 3.6cqh; }
-.space-world .wo-list h1 { font: 700 34px/1.3 var(--wo-title); }
-.space-world .wo-files { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 22px; }
-.space-world .wo-files > .wo-empty { grid-column: 1 / -1; padding-top: 14cqh; text-align: center; font-size: 16px; }
-.space-world .wo-file { position: relative; }
-.space-world .wo-open { width: 100%; display: grid; justify-items: center; gap: 5px; padding: 12px 14px 20px; border: 1.5px solid var(--wo-line); border-radius: var(--wo-sheet); background: #fbfafdcc; text-align: center; transition: translate .2s, box-shadow .2s, background .2s; }
-.space-world .wo-open:hover { translate: 0 -4px; background: #fff; box-shadow: 0 12px 26px #5a4f8626; }
-.space-world .wo-open b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 19px/1.4 var(--wo-title); }
-.space-world :is(.wo-open, .wo-shape) :is(img, .wo-noimg) { width: 100%; aspect-ratio: 1.15; object-fit: cover; }
-.space-world .wo-noimg { display: block; background: radial-gradient(circle, #cbd9ea 0 40%, transparent 41%); }
-.space-world .wo-filetools { position: absolute; top: 10px; right: 10px; display: flex; opacity: 0; transition: opacity .15s; }
-.space-world .wo-file:is(:hover, :focus-within) .wo-filetools { opacity: 1; }
-
 /* ── 세계 화면 ── */
 .space-world .wo-work { display: flex; min-height: 0; }
 .space-world .wo-space { flex: 1; position: relative; min-width: 0; overflow: hidden; }
 .space-world .wo-space canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 .space-world .wo-labels { isolation: isolate; position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.space-world .wo-tag { position: absolute; left: 0; top: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; font: 700 15px/1.45 var(--wo-title); opacity: 0; transition: opacity .25s; text-shadow: 0 0 3px #f6f5fa, 0 0 3px #f6f5fa, 0 0 6px #f6f5fa, 0 0 8px #f6f5fa; }
+.space-world .wo-tag { position: absolute; left: 0; top: 0; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 1px 6px; font-size: 13.5px; font-weight: 700; opacity: 0; transition: opacity .25s; text-shadow: 0 0 3px var(--wo-paper), 0 0 3px var(--wo-paper), 0 0 6px var(--wo-paper), 0 0 8px var(--wo-paper); }
 .space-world .wo-tag.here { font-size: 20px; }
 .space-world .wo-tag.quiet { color: var(--wo-dim); font-weight: 400; }
 .space-world .wo-hint { position: absolute; left: 0; right: 0; bottom: 5cqh; padding: 0 18px; word-break: keep-all; text-align: center; color: var(--wo-dim); pointer-events: none; }
-.space-world .wo-panel { flex: none; width: 326px; max-width: 38cqw; display: flex; flex-direction: column; gap: 6px; margin: 6px 22px 26px 0; padding: 14px 18px 22px; overflow-y: auto; border: 1.5px solid var(--wo-line); border-radius: var(--wo-sheet); background: #fbfafdeb; box-shadow: 0 10px 30px #5a4f861c; }
+.space-world .wo-panel { flex: none; width: 326px; max-width: 38cqw; display: flex; flex-direction: column; gap: 6px; margin: 6px 22px 26px 0; padding: 14px 18px 22px; overflow-y: auto; border: 1px solid var(--wo-line); border-radius: var(--wo-sheet); background: var(--wo-card); box-shadow: 0 10px 30px var(--shade); }
 .space-world .wo-panel[hidden] { display: none; }
 .space-world .wo-panel > * { flex: none; }
 .space-world .wo-panel header { display: flex; align-items: center; }
 .space-world .wo-panel header small { margin-right: auto; }
-.space-world .wo-panel .wo-name { width: 100%; padding: 2px 0 6px; border: 0; border-bottom: 1.5px solid var(--wo-line); outline: 0; background: none; font: 700 24px/1.4 var(--wo-title); }
+.space-world .wo-panel .wo-name { width: 100%; padding: 2px 0 6px; border: 0; border-bottom: 1px solid var(--wo-line); outline: 0; background: none; font-size: 22px; font-weight: 700; letter-spacing: -.02em; }
 .space-world .wo-name:focus { border-color: var(--wo-main); }
 /* 메모는 높이를 고정하고 그 안에서 넘김. 글이 길어져도 아래 것이 밀리지 않게 */
 .space-world .wo-panel .wo-text { width: 100%; height: clamp(130px, 27cqh, 300px); overflow-y: auto; padding: 10px 0; border: 0; outline: 0; resize: none; background: none; line-height: 1.8; word-break: keep-all; overflow-wrap: anywhere; }
-.space-world .wo-part { display: grid; gap: 7px; padding-top: 14px; border-top: 1.5px dashed var(--wo-line); margin-top: 8px; }
+.space-world .wo-part { display: grid; gap: 7px; padding-top: 14px; border-top: 1px dashed var(--wo-line); margin-top: 8px; }
 .space-world .wo-part h3 { font-size: 13px; font-weight: 400; color: var(--wo-dim); }
 .space-world .wo-line { display: flex; align-items: center; min-width: 0; border-radius: 12px; }
 .space-world .wo-line:hover { background: var(--wo-press); }
@@ -79,70 +63,56 @@
 .space-world :is(.wo-line, .wo-found) span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .space-world .wo-face { flex: none; width: 40px; height: 40px; background: center / contain no-repeat; }
 .space-world .wo-marks { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
-.space-world .wo-marks button { aspect-ratio: 1; border: 1.5px solid transparent; border-radius: 12px; background: center / 94% no-repeat; }
+.space-world .wo-marks button { aspect-ratio: 1; border: 1px solid transparent; border-radius: 12px; background: center / 94% no-repeat; }
 .space-world .wo-marks button:hover { background-color: var(--wo-press); }
-.space-world .wo-marks [aria-pressed="true"] { border-color: var(--wo-main); background-color: #efecf7; }
+.space-world .wo-marks [aria-pressed="true"] { border-color: var(--wo-main); background-color: var(--wo-press); }
 .space-world .wo-colors { display: flex; flex-wrap: wrap; gap: 10px; padding: 4px; }
-.space-world .wo-colors button { width: 28px; height: 28px; border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%; box-shadow: inset 0 0 0 2px #4a43582e; }
+.space-world .wo-colors button { width: 28px; height: 28px; border-radius: 48% 52% 55% 45% / 52% 46% 54% 48%; box-shadow: inset 0 0 0 1px #0002; }
 .space-world .wo-colors [aria-pressed="true"] { outline: 2px solid var(--wo-ink); outline-offset: 3px; }
 
 /* ── 작은 창, 알림 ── */
-.space-world .wo-dialog { width: min(420px, 88%); padding: 24px 26px; border: 1.5px solid var(--wo-line); border-radius: var(--wo-sheet); background: var(--wo-card); color: var(--wo-ink); box-shadow: 0 24px 60px #3a315833; font-family: var(--wo-font); font-size: 15px; }
-.space-world .wo-dialog::backdrop { background: #4a435844; }
-.space-world .wo-dialog > b:first-child, .space-world .wo-dialog > form > b:first-child { display: block; margin-bottom: 8px; font: 700 21px/1.4 var(--wo-title); }
+.space-world .wo-dialog { width: min(420px, 88%); padding: 24px 26px; border: 1px solid var(--wo-line); border-radius: var(--wo-sheet); background: var(--wo-card); color: var(--wo-ink); box-shadow: 0 24px 60px var(--shade); font-family: var(--wo-font); font-size: 15px; }
+.space-world .wo-dialog::backdrop { background: #00000055; }
+.space-world .wo-dialog > b:first-child, .space-world .wo-dialog > form > b:first-child { display: block; margin-bottom: 8px; font-size: 21px; font-weight: 700; letter-spacing: -.02em; }
 .space-world .wo-dialog p { color: var(--wo-dim); line-height: 1.6; word-break: keep-all; }
 .space-world .wo-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.space-world .wo-dialog.wo-pick { width: min(880px, 92%); text-align: center; }
-.space-world .wo-shapes { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-top: 18px; }
-.space-world .wo-shape { display: grid; justify-items: center; gap: 4px; padding: 10px 14px 20px; border: 1.5px solid var(--wo-line); border-radius: var(--wo-sheet); text-align: center; transition: background .2s, translate .2s; }
-.space-world .wo-shape:hover { background: #f1eef8; translate: 0 -3px; }
-.space-world .wo-shape b { font: 700 21px/1.4 var(--wo-title); }
-.space-world .wo-shape small { word-break: keep-all; line-height: 1.5; }
 .space-world .wo-found { display: grid; max-height: 46cqh; margin-top: 10px; overflow-y: auto; }
 .space-world .wo-found button { display: flex; align-items: center; gap: 8px; min-width: 0; height: 46px; padding-right: 10px; border-radius: 12px; }
 .space-world .wo-found button:hover { background: var(--wo-press); }
 .space-world .wo-found small { margin-left: auto; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.space-world .wo-toast { position: absolute; z-index: 30; left: 50%; bottom: 30px; translate: -50%; display: flex; align-items: center; gap: 16px; padding: 12px 22px; border-radius: var(--wo-rough); background: var(--wo-ink); color: #fff; }
+.space-world .wo-toast { position: absolute; z-index: 30; left: 50%; bottom: 30px; translate: -50%; display: flex; align-items: center; gap: 16px; padding: 12px 22px; border-radius: var(--wo-rough); background: var(--wo-ink); color: var(--on-ink); }
 .space-world .wo-toast button { text-decoration: underline; text-underline-offset: 4px; font-weight: 700; }
 
-/* ── 저장 버튼, 소설 매니지먼트, 지난 버전 ── */
-.space-world .wo-save { height: 32px; margin-left: 8px; padding: 0 14px; }
-.space-world .wo-switch { display: inline-flex; align-items: center; gap: 8px; margin-right: 6px; padding: 5px 9px; border-radius: 12px; color: var(--wo-dim); white-space: nowrap; }
-.space-world .wo-switch:hover { background: var(--wo-press); }
-.space-world .wo-switch i { position: relative; width: 30px; height: 17px; border: 1.5px solid #a79fba; border-radius: 10px; transition: background .2s, border-color .2s; }
-.space-world .wo-switch i::before { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #a79fba; transition: translate .2s, background .2s; }
-.space-world .wo-switch[aria-pressed="true"] { color: var(--wo-ink); }
-.space-world .wo-switch[aria-pressed="true"] i { border-color: var(--wo-main); background: var(--wo-main); }
-.space-world .wo-switch[aria-pressed="true"] i::before { translate: 13px 0; background: #fff; }
+/* ── 분류, 지난 버전 ── */
 .space-world .wo-kinds { display: flex; flex-wrap: wrap; gap: 6px; }
 .space-world .wo-kinds[hidden] { display: none; }
 .space-world .wo-filter { position: absolute; z-index: 2; top: 10px; left: 24px; right: 24px; }
-.space-world .wo-kind { height: 30px; padding: 0 12px; border: 1.5px solid var(--wo-line); border-radius: var(--wo-rough); background: var(--wo-card); font-size: 14px; white-space: nowrap; }
+.space-world .wo-kind { height: 30px; padding: 0 12px; border: 1px solid var(--wo-line); border-radius: var(--wo-rough); background: var(--wo-card); font-size: 14px; white-space: nowrap; }
 .space-world .wo-kind:hover { background: var(--wo-press); }
-.space-world .wo-kind[aria-pressed="true"] { border-color: #564b86; background: var(--wo-main); color: #fff; }
+.space-world .wo-kind[aria-pressed="true"] { border-color: transparent; background: var(--wo-main); color: var(--wo-on); }
 .space-world .wo-label { flex: none; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 8px; border-radius: 9px; color: var(--wo-dim); font-size: 13px; }
-.space-world .wo-label:hover { background: #fff; color: var(--wo-ink); }
+.space-world .wo-label:hover { background: var(--wo-card); color: var(--wo-ink); }
 .space-world .wo-found .wo-old { padding: 0 12px; }
 .space-world .wo-found .wo-old small { max-width: 65%; }
 
-/* ── 글쓰기툴 안에서 열렸을 때 ── */
+/* ── 작품 안에서 열리는 화면 ── */
 .space-world.wo-embed { position: absolute; }
 .space-world.wo-embed .wo-top { padding: 0 12px 0 14px; gap: 6px; }
-.space-world.wo-embed .wo-panel { width: 264px; max-width: 42%; margin: 4px 12px 14px 0; }
+.space-world.wo-embed .wo-panel { width: 290px; max-width: 42%; margin: 0 2px 2px 0; }
 .space-world.wo-embed .wo-filter { left: 14px; right: 10px; }
 .space-world.wo-embed { container-type: inline-size; }
 @container (max-width: 560px) {
   .space-world.wo-embed .wo-panel { position: absolute; z-index: 4; top: 44px; right: 0; bottom: 0; width: 250px; max-width: 78%; background: var(--wo-card); }
-  .space-world.wo-embed :is(.wo-state, .wo-switch span, .wo-tool[aria-label="멀리"], .wo-tool[aria-label="가까이"]) { display: none; }
+  .space-world.wo-embed :is(.wo-state, .wo-tool[aria-label="멀리"], .wo-tool[aria-label="가까이"]) { display: none; }
 }
 
 /* ── 잇기와 끊기 ── */
 .space-world .wo-grip { position: absolute; z-index: 3; left: 0; top: 0; display: flex; gap: 4px; padding: 6px; }
 .space-world :is(.wo-grip, .wo-thread, .wo-grip .wo-tool)[hidden] { display: none; }
-.space-world .wo-grip .wo-tool { border: 1.5px solid var(--wo-line); background: var(--wo-card); color: var(--wo-ink); touch-action: none; }
-.space-world .wo-grip .wo-tool:hover { border-color: var(--wo-main); background: var(--wo-main); color: #fff; }
+.space-world .wo-grip .wo-tool { border: 1px solid var(--wo-line); background: var(--wo-card); color: var(--wo-ink); touch-action: none; }
+.space-world .wo-grip .wo-tool:hover { border-color: var(--wo-main); background: var(--wo-main); color: var(--wo-on); }
 .space-world .wo-grip .wo-tool:first-child { cursor: grab; }
-.space-world .wo-thread { position: absolute; z-index: 2; left: 0; top: 0; height: 0; border-top: 2.5px dashed #a79fba; transform-origin: 0 0; pointer-events: none; }
+.space-world .wo-thread { position: absolute; z-index: 2; left: 0; top: 0; height: 0; border-top: 2.5px dashed var(--wo-dim); transform-origin: 0 0; pointer-events: none; }
 .space-world .wo-thread.on { border-top: 3px solid var(--wo-main); }
 .space-world .wo-note { color: var(--wo-dim); font-size: 14px; }
 
@@ -158,3 +128,7 @@
 .space-world .wo-landrows { display: grid; gap: 14px; }
 .space-world .wo-landrow { display: grid; gap: 7px; }
 .space-world .wo-landrow b { font-weight: 400; font-size: 14px; color: var(--wo-dim); }
+
+/* ── 홈의 큰 그림 ── */
+.space-world .wo-dialog :is(input, textarea) { background: var(--wo-press); border-color: transparent; }
+.space-world .wo-dialog .wo-input { margin-top: 4px; }

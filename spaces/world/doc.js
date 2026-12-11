@@ -1,4 +1,4 @@
-// 열어 둔 세계 하나. 3D 화면과 글쓰기툴이 같은 것을 보고 고침 (저장, 지난 버전, 바뀐 것 알리기)
+// 열어 둔 세계 하나. 3D 화면과 작품 화면이 같은 것을 보고 고침 (저장, 지난 버전, 바뀐 것 알리기)
 import { config } from './config.js';
 import { uid } from './data.js';
 import { freeSpot, placeAll } from './place.js';
@@ -37,7 +37,7 @@ export async function openDoc(data, id) {
 
   const hold = {
     file, doc, shape, node, kids, path, level, title, nameOf, touch, flush,
-    here: 'root',      // 3D에서 마지막으로 보던 생각
+    here: file.here ?? 'root',      // 3D에서 마지막으로 보던 생각
     items: () => doc.nodes.filter(n => n.id !== 'root'),
     get closed() { return closed; },
     on: fn => { ears.add(fn); return () => ears.delete(fn); },
@@ -104,7 +104,7 @@ export async function openDoc(data, id) {
       await hold.set({ name: v.name }, from);
       touch(from);
     },
-    async close() { if (closed) return; await flush(); closed = true; removeEventListener('pagehide', flush); ears.clear(); stateEars.clear(); },
+    async close() { if (closed) return; if (file.here !== hold.here) await data.patch(id, { here: hold.here }); await flush(); closed = true; removeEventListener('pagehide', flush); ears.clear(); stateEars.clear(); },
   };
   return hold;
 }

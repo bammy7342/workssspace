@@ -4,6 +4,7 @@ import { h, ask, sure, toast } from './dom.js';
 import { fonts, stack } from './fonts.js';
 import { openPanel } from './memo-panel.js';
 import { memos } from './memo-data.js';
+import { onTheme } from './theme.js';
 
 // 셸이 공간에 빌려주는 것. 공간은 이것만 사용
 export function createCtx(def, path) {
@@ -16,8 +17,14 @@ export function createCtx(def, path) {
     names: config.names,   // 앱 전체에서 같이 쓰는 이름
     path,
     store: createStore(id),
-    go: (p = '') => { location.hash = `#/s/${id}${p ? '/' + p : ''}`; },
-    back: () => { location.hash = '#/ideas'; },
+    // quiet = 주소만 바꾸고 화면은 그대로
+    go: (p = '', { quiet = false } = {}) => {
+      const to = `#/s/${id}${p ? '/' + p : ''}`;
+      if (!quiet) { location.hash = to; return; }
+      history.replaceState(null, '', to); ctx.path = p; dispatchEvent(new Event('ws-path'));
+    },
+    back: () => { location.hash = '#/home'; },
+    onTheme: fn => { offs.push(onTheme(fn)); },      // 밝게·어둡게나 포인트 색이 바뀔 때
     onRoute: fn => { routeFns.push(fn); },
     loadCss: url => {
       const l = document.createElement('link');

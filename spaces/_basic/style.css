@@ -1,0 +1,3 @@
+.space-basic .soon { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; }
+.space-basic h1 { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: -.03em; }
+.space-basic p { margin: 0; color: var(--dim); }

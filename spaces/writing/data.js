@@ -1,9 +1,9 @@
 // 저장. ctx.store만 씀
 // list      = [{ id, type, title, folder, tags, font, at, made, chars, peek }]   글 목록
-//             worlds = 이어 둔 세계관 파일 id들. 세계관 내용은 여기 없고 ex 세계관에만 있음 (ctx.borrow)
+//             type 'world' = 글 없이 세계만 있는 작품. worlds = 이 작품의 세계 파일 id들. 세계 내용은 여기 없고 세계 저장 자리에만 있음 (ctx.borrow)
 // doc:<id>  = [{ id, title, html, notes }]             글 내용. 긴 글은 챕터마다 하나, 나머지는 하나뿐. notes = 첨삭 [{ id, text, fix }]
 // old:<id>  = [{ at, chars, title, type, parts }]      지난 버전 (최근 것이 앞)
-// world:<id> = 예전 긴 글의 세계. moveWorlds가 ex 세계관으로 옮긴 뒤 사본으로만 남음 (moved = 옮긴 파일)
+// world:<id> = 예전 긴 글의 세계. moveWorlds가 세계 파일로 옮긴 뒤 사본으로만 남음 (moved = 옮긴 파일)
 // ui:<id> = 열어 둔 탭과 칸 너비
 // folders   = [이름]    goal = 하루 목표    days = { '2026-12-10': 글자 수 }
 import { config } from './config.js';
@@ -12,6 +12,8 @@ import { toText, count, esc } from './text.js';
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 export const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
 export const newPart = (title = '', html = '') => ({ id: uid(), title, html });
+
+const blankPiece = more => ({ id: uid(), title: '', folder: null, tags: [], font: config.font, at: Date.now(), made: Date.now(), chars: 0, peek: '', ...more });
 
 export function createData(store) {
   let line = Promise.resolve();      // 목록을 고치는 일은 차례로 (서로 덮어쓰지 않게)
@@ -25,7 +27,19 @@ export function createData(store) {
 
   return {
     list, patch, doc, olds, folders,
-    // 예전에 긴 글 안에 저장한 세계를 ex 세계관 파일로 옮기기. 글마다 한 번만
+    // 모든 세계는 어느 작품엔가 들어 있음: 어느 작품에도 없는 세계는 '세계만' 작품으로 책장에 올림
+    async gather(lib) {
+      const files = await lib.list();
+      await change(all => {
+        const used = new Set(all.flatMap(p => p.worlds ?? [])), alive = new Set(files.map(f => f.id));
+        const lone = files.filter(f => !used.has(f.id)).map(f => blankPiece({ id: all.some(p => p.id === 'w-' + f.id) ? uid() : 'w-' + f.id, type: 'world', title: f.name, worlds: [f.id], at: f.at, made: f.made }));
+        // 세계가 지워졌거나, 다른 작품에 들어간 '세계만' 작품은 치움 (글이 없어서 잃는 것이 없음)
+        const twice = p => p.worlds.every(w => !alive.has(w) || all.some(q => q !== p && q.type !== 'world' && q.worlds?.includes(w)));
+        return [...all.filter(p => p.type !== 'world' || !twice(p)), ...lone];
+      });
+      return files;
+    },
+    // 예전에 긴 글 안에 저장한 세계를 세계 파일로 옮기기. 글마다 한 번만
     async moveWorlds(lib) {
       for (const p of await list()) {
         const w = await store.get('world:' + p.id, null);
@@ -39,8 +53,8 @@ export function createData(store) {
     ui: (key, def) => store.get('ui:' + key, def),
     setUi: (key, v) => store.set('ui:' + key, v),
     find: async id => (await list()).find(p => p.id === id),
-    async create({ type, plan, folder }) {
-      const p = { id: uid(), type, title: '', folder: folder ?? null, tags: [], font: config.font, at: Date.now(), made: Date.now(), chars: 0, peek: '' };
+    async create({ type, plan, folder, title = '', worlds }) {
+      const p = blankPiece({ type, title, folder: folder ?? null, ...(worlds ? { worlds } : {}) });
       await store.set('doc:' + p.id, [newPart('', plan ? plan.heads.map(t => `<h2>${esc(t)}</h2><p><br></p>`).join('') : '')]);
       await change(all => [...all, p]);
       return p;
@@ -80,6 +94,7 @@ export function createData(store) {
       await store.set('folders', (await folders()).filter(f => f !== name));
       await change(all => all.map(p => p.folder === name ? { ...p, folder: null } : p));
     },
+    days: () => store.get('days', {}),
     goal: () => store.get('goal', config.goal),
     setGoal: n => store.set('goal', n),
     todayCount: async () => (await store.get('days', {}))[today()] ?? 0,
@@ -98,5 +113,5 @@ export function when(at) {
   if (d.toDateString() === now.toDateString()) return time;
   return (d.getFullYear() === now.getFullYear() ? '' : d.getFullYear() + '년 ') + `${d.getMonth() + 1}월 ${d.getDate()}일`;
 }
-export const nameOf = p => p.title.trim() || p.peek.slice(0, 24) || '제목 없음';
+export const nameOf = p => p.title.trim() || p.peek.slice(0, 24) || (p.type === 'world' ? '이름 없는 세계' : '제목 없음');
 export const num = n => n.toLocaleString('ko-KR');
