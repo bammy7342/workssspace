@@ -59,5 +59,9 @@ $$;
 revoke execute on function public.bump_usage(uuid) from public, anon, authenticated;
 grant execute on function public.bump_usage(uuid) to service_role;
 
+-- ── 권한 ── (새 프로젝트는 새 표에 권한을 저절로 안 줌. 로그인한 사람은 kv만, 서버 함수(service_role)는 셋 다)
+grant select, insert, update, delete on public.kv to authenticated;
+grant select, insert, update, delete on public.kv, public.allowed, public.usage to service_role;
+
 -- ── 허락할 사람 넣기 (예) ── 이메일을 바꾸고 이 줄의 맨 앞 -- 를 지운 뒤 Run
 -- insert into public.allowed (email, note) values ('my.email@gmail.com', '나') on conflict do nothing;

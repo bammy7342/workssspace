@@ -2,7 +2,7 @@
 // #/s/<id>/new, new-world = 새로 만들기 창을 바로 엶
 import { createData } from './data.js';
 import { createUI } from './ui.js';
-import { renderList } from './list.js';
+import { renderList, showFirst, showPieces } from './list.js';
 import { renderStudio } from './studio.js';
 
 let leave = null, turn = Promise.resolve();
@@ -13,6 +13,7 @@ export async function mount(root, ctx) {
   const data = createData(ctx);
   app.worlds = await ctx.borrow('world');      // 세계를 다루는 도구 (없으면 null)
   try { if (app.worlds) await data.moveWorlds(app.worlds); } catch (e) { console.warn('세계 옮기기를 다음에 다시 함', e); }
+  showFirst();
 
   // 화면 바꾸기는 차례로. 앞 화면의 저장이 끝난 뒤 다음 화면을 그림
   const show = path => (turn = turn.catch(() => {}).then(async () => {
@@ -26,6 +27,7 @@ export async function mount(root, ctx) {
     const piece = id && await data.find(id);
     if (id && !piece) { ctx.go(); return; }
     if (world) ctx.go(id, { quiet: true });
+    if (piece) showPieces();
     const reopen = () => show(ctx.path);
     leave = !piece ? await renderList(root, app, data, make) : await renderStudio(root, app, data, piece, reopen, world);
   }));

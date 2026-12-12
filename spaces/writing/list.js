@@ -7,13 +7,16 @@ import { createStudy } from './study.js';
 import { createBooks } from './books.js';
 
 const pick = { type: null, folder: null, tag: null };      // 작품을 보고 돌아와도 고른 그대로
+// 무엇을 먼저 보여 줄지: 서재에 들어올 때는 config.first, 작품을 열었다가 돌아오면 작품 목록
+export const showFirst = () => { pick.books = config.first === 'books'; };
+export const showPieces = () => { pick.books = false; };
 
 // make = 들어오자마자 여는 새로 만들기 창: 'text' / 'world'
 export async function renderList(root, app, data, make) {
   const { h, ic } = app, lib = app.worlds;
-  // 작품 | 읽은 책
+  // 읽은 책 | 작품 (먼저 보이는 것을 왼쪽에)
   if (make) pick.books = false;
-  const tabs = h('div.w-heads', { role: 'group', 'aria-label': '볼 것' }, ...[[false, config.pieces], [true, config.books.title]].map(([on, name]) =>
+  const tabs = h('div.w-heads', { role: 'group', 'aria-label': '볼 것' }, ...(config.first === 'books' ? [[true, config.books.title], [false, config.pieces]] : [[false, config.pieces], [true, config.books.title]]).map(([on, name]) =>
     h('button', { 'aria-pressed': String(!!pick.books === on), text: name, onclick: () => { if (!!pick.books !== on) { pick.books = on; renderList(root, app, data); } } })));
   if (pick.books) { root.replaceChildren(h('div.w-library', {}, await createBooks(app, data, tabs), await createStudy(app, data))); return () => {}; }
   let all = [], files = [], folders = [], texts = null, word = '';

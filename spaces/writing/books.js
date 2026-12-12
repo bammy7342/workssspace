@@ -19,7 +19,7 @@ function oneMore(b) {
 }
 const dayText = d => { const [y, m, n] = d.split('-').map(Number); return `${y === new Date().getFullYear() ? '' : y + '년 '}${m}월 ${n}일`; };
 
-// { main: 왼쪽에 들어갈 것 }. tabs = '작품 | 읽은 책' 버튼
+// { main: 왼쪽에 들어갈 것 }. tabs = '읽은 책 | 작품' 버튼
 export async function createBooks(app, data, tabs) {
   const { h, ic } = app;
   let all = [], word = '';

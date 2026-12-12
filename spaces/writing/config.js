@@ -1,6 +1,7 @@
 // 작품 공간에서 바꿀 만한 값은 모두 여기. 색은 core/core.css 맨 위와 style.css 맨 위
 export const config = {
-  pieces: '작품',     // 서재 첫 화면의 '작품 | 읽은 책'. 공간 이름(서재)은 core/registry.js
+  pieces: '작품',     // 서재 첫 화면의 '읽은 책 | 작품'. 공간 이름(서재)은 core/registry.js
+  first: 'books',     // 서재에 들어가면 먼저 보이는 것 (위쪽에서도 왼쪽): 'books' 읽은 책 / 'pieces' 작품
   goal: 500,          // 처음 하루 목표 (글자)
   font: 'suit',       // 새 글의 본문 글꼴 (core/fonts.js의 id). 글마다 따로 바꿀 수 있음
 
