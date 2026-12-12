@@ -1,9 +1,10 @@
-// 설정: 화면(테마, 포인트 색, 글꼴), 앱 설치, 백업
+// 설정: 계정, 화면(테마, 포인트 색, 글꼴), 앱 설치, 백업
 import { config, menuName } from './config.js';
 import { h, sure, toast } from './dom.js';
 import { lastBackup, saveBackup, readBackup, restore, wasRestored } from './backup.js';
 import { fonts, currentFont, setFont, stack } from './fonts.js';
 import { installState, install, onInstall } from './install.js';
+import { accountCard } from './account.js';
 import { themes, theme, setTheme, accent, setAccent, onTheme } from './theme.js';
 
 const day = at => { const d = new Date(at); return `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`; };
@@ -52,8 +53,9 @@ export async function renderSettings(view) {
   const drawApp = () => { const s = installState(); appNote.textContent = APP[s]; appBtn.hidden = s !== 'ready'; };
   drawApp();
   const offApp = onInstall(drawApp);
+  const account = accountCard();
 
-  view.append(h('main.page', {}, h('h1', { text: menuName('settings') }),
+  view.append(h('main.page', {}, h('h1', { text: menuName('settings') }), account.el,
     h('section.set-card', {}, h('h2', { text: '화면' }),
       choose('테마', themes, theme, setTheme),
       choose('포인트 색', config.accents, accent, setAccent, (x, b) => b.prepend(h('i.swatch', { 'data-accent': x.id }))),
@@ -65,5 +67,5 @@ export async function renderSettings(view) {
       h('p.info-hint', { text: '글, 세계, 메모, 포스트잇, 꾸미기까지 모두 파일 하나에 담겨요. 쓴 내용이 그대로 들어 있으니 다른 사람에게 보내지 마세요.' }), file)));
   if (await wasRestored()) toast('백업을 불러왔어요');
   const offTheme = onTheme(() => draws.forEach(d => d()));
-  return () => { offTheme(); offApp(); };
+  return () => { offTheme(); offApp(); account.off(); };
 }

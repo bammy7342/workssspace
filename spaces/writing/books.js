@@ -60,7 +60,7 @@ export async function createBooks(app, data, tabs) {
       input.value = old;
       return [h('b', { text: '한국 책을 잘 찾으려면' }), h('p', { text: '카카오의 무료 키를 한 번만 넣으면 돼요.' }),
         h('ol', {}, h('li', {}, h('a', { href: 'https://developers.kakao.com/console/app', target: '_blank', rel: 'noopener noreferrer', text: '카카오 개발자 사이트' }), '에 카카오 계정으로 들어가요'), h('li', { text: '앱을 하나 만들어요 (이름은 아무거나)' }), h('li', { text: "그 앱의 '앱 키'에서 REST API 키를 복사해요" }), h('li', { text: '여기에 붙여 넣고 저장해요' })),
-        input, h('p.w-hint', { text: '키는 이 브라우저에만 저장되고 깃허브에는 올라가지 않아요. 백업 파일에는 들어가니 다른 사람에게 주지 마세요.' }),
+        input, h('p.w-hint', { text: '키는 이 컴퓨터에만 저장되고 깃허브, 백업 파일, 서버에는 들어가지 않아요. 다른 사람에게 주지 마세요.' }),
         h('div.w-buttons', {}, h('button.w-btn', { text: '취소', onclick: () => end(null) }), h('button.w-btn.main', { text: '저장', onclick: () => end({ key: input.value.trim() }) }))];
     });
     if (got) await data.setBookKey(got.key);
@@ -71,21 +71,23 @@ export async function createBooks(app, data, tabs) {
     const picked = await app.choose('.w-find', '책 추가', end => {
       const input = h('input.w-input', { placeholder: '책 제목이나 작가', 'aria-label': '책 제목이나 작가', maxlength: 100 }), out = h('div.w-found'), foot = h('div.w-findfoot');
       const say = text => out.replaceChildren(h('p.w-empty', { text }));
-      const drawFoot = () => foot.replaceChildren(h('small', { text: key ? '카카오 책 검색에서 찾아요' : '오픈 라이브러리에서 찾아요. 한국 책은 적게 나와요' }),
-        h('button.w-link', { text: key ? '카카오 키 바꾸기' : '한국 책 더 잘 찾기', onclick: async () => { if (await askKey()) { key = await data.bookKey(); drawFoot(); go(); } input.focus(); } }));
+      // 로그인해 있으면 서버가 대신 찾으므로 키가 필요 없음
+      const drawFoot = () => app.server.ready() ? foot.replaceChildren(h('small', { text: '카카오 책 검색에서 찾아요' })) : foot.replaceChildren(h('small', { text: key ? '카카오 책 검색에서 찾아요' : '오픈 라이브러리에서 찾아요. 한국 책은 적게 나와요. 설정에서 로그인하면 키 없이 한국 책을 잘 찾아요' }),
+        h('button.w-link', { text: key ? '카카오 키 바꾸기' : '내 키로 한국 책 찾기', onclick: async () => { if (await askKey()) { key = await data.bookKey(); drawFoot(); go(); } input.focus(); } }));
       const go = async () => {
         const w = input.value.trim(), my = ++turn;
         if (!w) { out.replaceChildren(); return; }
         const self = h('button.w-foundbook.w-self', { onclick: () => end({ title: w, by: '', publisher: '', isbn: '', cover: '', small: '' }) }, h('span.w-jacket', {}, ic('plus')), h('b', { text: `'${w}' 직접 추가` }), h('small', { text: '표지는 나중에 사진으로' }));
         if (!out.children.length || out.querySelector('.w-empty')) say('찾는 중이에요');
         try {
-          const found = await findBooks(w, key);
+          const found = await findBooks(w, key, app.server);
           if (my !== turn) return;
           out.replaceChildren(...found.map(b => h('button.w-foundbook', { onclick: () => end(b) }, cover(b), h('b', { text: b.title }), h('small', { text: [b.by, b.publisher].filter(Boolean).join(' · ') }),
             all.some(x => b.isbn ? x.isbn === b.isbn : x.title === b.title && x.by === b.by) ? h('small.w-have', { text: '이미 있어요' }) : null)), self);
         } catch (e) {
           if (my !== turn) return;
-          out.replaceChildren(h('p.w-empty', { text: [401, 403].includes(e.status) ? '카카오 키가 맞지 않아요. 아래에서 다시 넣어 주세요.' : e.status === 429 ? '오늘 찾을 수 있는 횟수를 다 썼어요. 내일 다시 되니, 지금은 직접 추가해 주세요.' : '지금은 책을 찾을 수 없어요. 인터넷을 확인하거나 직접 추가해 주세요.' }), self);
+          const viaServer = app.server.ready();
+          out.replaceChildren(h('p.w-empty', { text: [401, 403].includes(e.status) ? (viaServer ? '서버에서 책을 찾지 못했어요. 설정에서 다시 로그인해 주세요.' : '카카오 키가 맞지 않아요. 아래에서 다시 넣어 주세요.') : e.status === 429 ? '오늘 찾을 수 있는 횟수를 다 썼어요. 내일 다시 되니, 지금은 직접 추가해 주세요.' : '지금은 책을 찾을 수 없어요. 인터넷을 확인하거나 직접 추가해 주세요.' }), self);
         }
       };
       input.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(go, 450); });

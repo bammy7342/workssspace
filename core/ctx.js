@@ -6,6 +6,7 @@ import { openPanel } from './memo-panel.js';
 import { memos } from './memo-data.js';
 import { onTheme } from './theme.js';
 import { photoInput } from './photo.js';
+import { state as serverState, call as callServer } from './server.js';
 
 // 셸이 공간에 빌려주는 것. 공간은 이것만 사용
 export function createCtx(def, path) {
@@ -39,6 +40,8 @@ export function createCtx(def, path) {
     },
     h,         // 화면 만들기 도우미. ctx.h('button.이름', { text, icon, onclick }, 자식...)
     pickPhoto: (onPick, opt) => photoInput(onPick, opt).click(),      // 내 사진 고르기. onPick(줄인 사진의 data URL), opt = { max, ratio }
+    // 서버 함수 (supabase/functions). ready() = 로그인하고 허락된 계정일 때만 true. call은 실패하면 status가 붙은 오류
+    server: { ready: () => serverState().ready, call: (name, body) => callServer(name, body) },
     toast,     // ctx.toast('알림', '되돌리기', 함수)
     fonts: fonts.map(f => ({ id: f.id, name: f.name, css: stack(f) })),     // 고를 수 있는 글꼴
     fontsCss: new URL('./fonts.css', import.meta.url).href,                // 인쇄할 때 같은 글꼴을 쓰려고

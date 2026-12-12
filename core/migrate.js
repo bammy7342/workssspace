@@ -88,12 +88,14 @@ function toV2() {
 
 const steps = { 2: toV2 };
 
+// 바꾼 것이 있으면 true (shell.js가 서버에도 다시 올리도록 표시)
 export function migrate() {
   let v = read('ws:_core:version', 1);
-  if (v >= VERSION) return;
+  if (v >= VERSION) return false;
   try {
     while (v < VERSION) { steps[++v](); write('ws:_core:version', v); }
   } catch (e) {
     console.error('저장 형식을 맞추다가 멈췄어요. 다음에 켤 때 이어서 해요', e);
   }
+  return true;
 }

@@ -13,11 +13,15 @@ import { mountStickies, setHere } from './stickies.js';
 import { closePanel } from './memo-panel.js';
 import { startInstall } from './install.js';
 import { migrate } from './migrate.js';
+import { touchAll, syncable, startSync } from './sync.js';
+import { startServer } from './server.js';
 
 // 메뉴 id → 화면 그리기. 돌려준 함수는 나갈 때 실행
 const pages = { home: renderHome, profile: renderProfile, settings: renderSettings };
 
-migrate();          // 저장 형식부터 맞추고 시작
+if (migrate()) touchAll(Object.keys(localStorage).filter(syncable));      // 저장 형식부터 맞추고, 바뀐 것은 서버에도 다시 올림
+await startServer();      // 로그인해 있으면 서버와 연결 (안 되면 이 컴퓨터에만 저장하며 그대로)
+await startSync();        // 다른 컴퓨터에서 바꾼 것을 받고, 못 올린 것을 올림
 startInstall();
 await startTheme();
 applyFont(await currentFont());

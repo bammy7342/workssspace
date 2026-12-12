@@ -4,7 +4,7 @@
 1단계 혼자 사용 → 2단계 서버와 계정 → 그 뒤 프로필·공유·소통.
 
 - 기술: HTML / CSS / JS 그대로 (프레임워크, 빌드 도구, 설치할 것 없음)
-- 저장: 브라우저 localStorage (서버 없음, 로그인 없음)
+- 저장: 먼저 브라우저 localStorage. 구글로 로그인하면 서버(Supabase)에도 (7장). 관리자가 허락한 계정만
 - 실행: 웹사이트(GitHub Pages)로 열거나, 크롬에서 설치해 앱으로 열기. 둘은 같은 파일이고 같은 브라우저면 저장된 글도 같음 (ES 모듈이라 `file://`로는 안 열림)
 - 2026-12-12에 구조와 디자인을 새로 짬. 그 전 버전은 git 태그 `old-version-1`에 그대로 있음
 
@@ -47,11 +47,14 @@ core/                 메인. 공간의 내부는 모름
   fonts.js, fonts.css 고를 수 있는 글꼴 8개
   backup.js           백업 파일 만들기·읽기 (ws: 로 시작하는 것 전부. wsl:은 빠짐)
   migrate.js          저장 형식 맞추기 (켤 때 가장 먼저. 예전 자료 옮기기는 모두 여기에)
+  server.js           서버(Supabase): 구글 로그인, 허락된 계정인지, 서버 함수 부르기
+  sync.js             이 컴퓨터와 서버의 자료 맞추기
+  account.js          설정의 계정 칸 (로그인, 로그아웃, 탈퇴)
   memo-data.js, memo-panel.js, stickies.js   메모, 컨트롤 센터, 포스트잇
   topics.js           메뉴에 나오는 공간
   photo.js            내 사진 고르기
   ctx.js              공간에 빌려주는 기능
-  store.js            저장소 고르기 → store.local.js
+  store.js            저장소: store.local.js에 저장하고, 고친 것을 sync.js에 알림
   dom.js, icons.js    화면 만들기 도우미
 spaces/
   writing/            서재 (글, 세계, 읽은 책)
@@ -96,6 +99,7 @@ ctx.go(path, { quiet })  ctx.back()  ctx.onRoute(fn)  ctx.loadCss(url)  ctx.onTh
 await ctx.store.get(key, def) / set(key, val) / del(key) / keys()     내 자료 (백업·서버에 들어감)
 ctx.local                                          같은 함수. 이 컴퓨터에만 (화면 상태, 열쇠)
 ctx.photos                                         같은 함수. 사진(data URL)만
+ctx.server.ready()  await ctx.server.call(이름, 내용)   서버 함수 (로그인하고 허락된 계정일 때만)
 await ctx.memos.list() / list({ all: true }) / add({ title, text })
 ctx.memos.open(id)  ctx.memos.onChange(fn)
 await ctx.borrow(종류)                             다른 공간이 빌려주는 것 (registry의 share). 없으면 null
@@ -167,9 +171,21 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 - `ws:_core:version` = 자료 형식 번호 (지금 2). 형식을 바꿀 때는 `migrate.js`의 `VERSION`을 올리고 단계를 하나 더함. 예전 형식의 백업을 불러와도 켤 때 맞춰짐
 - 목록 안의 항목은 고친 때를 가짐 (작품·세계 `at`, 책 `edited`, 메모·공부 노트 `at`). 두 컴퓨터에서 고쳤을 때 새것을 고르려고
 - 아직 사진이 다른 자료 안에 들어 있는 곳: 프로필 사진(`_core:profile`), 홈 정보 칸의 사진 카드(`_core:card:<id>`)
-- 서버 저장 모양(예정): `kv( user_id, key, value jsonb, updated_at )`, 기본키 = (user_id, key), 본인 행만 읽기·쓰기. 사진은 사진 보관함
 - 용량 한도 약 5MB. 사진은 긴 쪽 1000px로 줄여서 저장(약 5장)
 
-## 7. 다음에 할 것
+## 7. 서버 (Supabase)
 
-서재가 자리를 잡으면 서버(로그인 + 저장), 그다음 가게와 시장. 정산 파일 같은 것은 공개 저장소(GitHub)에 절대 올리지 않기. 자동 백업은 따로 만들지 않고, 2단계에서 로그인 + 서버 저장(Supabase)으로. 프로필은 나중에 "나의 생각의 지도"로 키움
+`core/config.js`의 `server`에 주소와 공개 키만 적음 (비어 있으면 서버 없이 이 컴퓨터에만). 비밀 키(service_role / secret)와 카카오 키는 Supabase 안에만 두고 코드에 절대 넣지 않음.
+
+- **누가**: 구글로 로그인. `allowed` 표에 넣은 이메일만 자료를 저장하고 책을 찾을 수 있음 (Supabase 관리 화면에서 줄을 더함). 각자 자기 자료만 (RLS). 관리 화면에는 프로젝트 주인만 들어감
+- **표** (`supabase/schema.sql`): `kv(user_id, key, value jsonb, deleted, updated_at)` = 앱의 `ws:` 키 하나가 한 줄 / `allowed(email)` / `usage(user_id, day, count)` = 책 찾기 횟수
+- **서버 함수** (`supabase/functions/`): `book-search` = 카카오 책 검색을 대신 (키는 비밀 설정 `KAKAO_KEY`, 한 사람 하루 200번) / `delete-me` = 탈퇴 (계정과 자료 모두 지움)
+- **맞추는 방법** (`sync.js`): 이 컴퓨터에 먼저 저장 → 2초 뒤 모아서 올림 (`wsl:_sync:dirty`). 켤 때 바뀐 것을 받음. 쓰는 중에는 5분마다·창으로 돌아올 때 보고, 바뀐 것이 있으면 '불러오기'를 물음. 같은 키를 두 곳에서 고쳤으면 나중 것이 남음
+- **처음 로그인한 컴퓨터**: 서버가 비어 있으면 이 컴퓨터 자료를 올릴지 물음. 서버에 자료가 있으면 서버 것으로 바꾸고, 이 컴퓨터에 쓴 것은 파일로 먼저 저장
+- **로그아웃**: 이 컴퓨터의 내 자료를 지움 (같은 사람이 다시 로그인할 때를 위해 사진만 남김). 못 올린 것이 있으면 파일로 먼저 저장
+- 사진(`ws:_photo:`)은 아직 서버에 안 올림 → 다음에 Supabase Storage로
+- 개인정보 안내: `privacy.html` (구글 로그인 화면에도 이 주소를 적음)
+
+## 8. 다음에 할 것
+
+사진도 서버에, 그다음 가게와 시장. 정산 파일 같은 것은 공개 저장소(GitHub)에 절대 올리지 않기. 프로필은 나중에 "나의 생각의 지도"로 키움

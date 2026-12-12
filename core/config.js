@@ -14,6 +14,15 @@ export const config = {
     { id: 'blue',   name: '파랑' },
   ],
 
+  // 서버 (Supabase). 주소와 공개 키(publishable/anon)만 적음. 둘 다 공개돼도 괜찮음 (자료는 서버의 규칙으로 막혀 있음)
+  // 비밀 키(service_role / secret)와 카카오 키는 절대 여기에 적지 않기. 비어 있으면 서버 없이 이 컴퓨터에만 저장
+  server: {
+    url: 'https://hzmdgnaxhratwktxdptc.supabase.co',   // 예: 'https://abcdefgh.supabase.co'
+    key: 'sb_publishable_pvUw4ZmrWzovBIS9vSyPXQ_QaSxrSwU',   // 예: 'sb_publishable_...' 또는 'eyJ...'(anon)
+    lib: 'https://esm.sh/@supabase/supabase-js@2.120.0',     // 서버와 이야기하는 도구 (설치 없이 받아 씀)
+    every: 5,                            // 몇 분마다 다른 컴퓨터에서 바꾼 것이 있는지 볼지
+  },
+
   // 앱 전체에서 같이 쓰는 이름. 작업공간의 이름은 core/registry.js
   names: {
     topic:  '작업공간',
