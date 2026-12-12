@@ -5,7 +5,7 @@ import { config } from './config.js';
 import { oldIds } from './registry.js';
 import { SYNC, LOCAL } from './store.js';
 
-export const VERSION = 2;
+export const VERSION = 3;
 
 const ls = localStorage;
 const read = (k, def = null) => { const raw = ls.getItem(k); if (raw === null) return def; try { return JSON.parse(raw); } catch { return def; } };
@@ -86,7 +86,13 @@ function toV2() {
   }
 }
 
-const steps = { 2: toV2 };
+// 2 → 3: 서재의 글 쓴 날을 { 날짜: 글자 수 } → { 날짜: { 글 id: 글자 수 } }로 (홈 달력에서 그날 쓴 글을 보려고). 예전 것은 어느 글인지 몰라서 ''
+function toV3() {
+  const days = read(SYNC + 'library:days', null);
+  if (days) write(SYNC + 'library:days', Object.fromEntries(Object.entries(days).map(([d, n]) => [d, typeof n === 'number' ? { '': n } : n])));
+}
+
+const steps = { 2: toV2, 3: toV3 };
 
 // 바꾼 것이 있으면 true (shell.js가 서버에도 다시 올리도록 표시)
 export function migrate() {

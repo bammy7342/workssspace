@@ -1,8 +1,8 @@
 // 작품 공간: 글과 세계를 한 작품 안에서. 주소 #/s/<id> = 책장, #/s/<id>/<작품 id> = 작품, 뒤에 /<세계 파일 id>가 붙으면 그 세계부터
-// #/s/<id>/new, new-world = 새로 만들기 창을 바로 엶
+// #/s/<id>/new, new-world = 새로 만들기 창을 바로 엶. #/s/<id>/diary/<날짜> = 그날 일기, #/s/<id>/books = 읽은 책
 import { createData } from './data.js';
 import { createUI } from './ui.js';
-import { renderList, showFirst, showPieces } from './list.js';
+import { renderList, showFirst, showPieces, showTab } from './list.js';
 import { renderStudio } from './studio.js';
 
 let leave = null, turn = Promise.resolve();
@@ -23,6 +23,8 @@ export async function mount(root, ctx) {
     const make = { new: 'text', 'new-world': 'world' }[path];
     if (make) ctx.go('', { quiet: true });
     const [id, world] = make ? [] : (path ?? '').split('/');
+    // #/s/<id>/diary(/날짜), #/s/<id>/books = 그 칸을 바로 (홈 달력에서 누를 때)
+    if (id === 'diary' || id === 'books') { showTab(id, world); ctx.go('', { quiet: true }); leave = await renderList(root, app, data); return; }
     if (id && app.worlds) await data.gather(app.worlds);
     const piece = id && await data.find(id);
     if (id && !piece) { ctx.go(); return; }

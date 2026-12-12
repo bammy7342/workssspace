@@ -19,7 +19,7 @@ export async function createSaver(data, piece, now, { onState, onToday }) {
     if (keepNow) kept = Date.now();
     return saving = saving.then(async () => {
       await data.save(id, snap);
-      if (diff) onToday(await data.addToday(diff));
+      if (diff) onToday(await data.addToday(id, diff));
       if (keepNow) await data.keep(id, snap);
       onState(timer ? '' : '저장됨');
     }).catch(() => onState('저장하지 못했어요'));

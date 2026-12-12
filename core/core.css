@@ -160,6 +160,20 @@ button.tile-card:hover { translate: 0 -3px; }
 .cal-head { display: flex; align-items: center; } .cal-head b { flex: 1; font-size: 14px; }
 .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 27px; place-items: center; margin: 4px -6px 0; font-size: 12.5px; font-variant-numeric: tabular-nums; } .cal-days small { color: var(--dim); font-size: 11.5px; }
 .cal-days [aria-current] { display: grid; place-items: center; width: 25px; height: 25px; border-radius: 50%; background: var(--main); color: var(--on-main); font-weight: 700; }
+/* 날짜 버튼: 그날 한 일이 있으면 아래에 점, 고른 날은 테두리 */
+.cal-days button { position: relative; display: grid; place-items: center; width: 25px; height: 25px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; color: inherit; font: inherit; }
+.cal-days button:hover { background: var(--press); }
+.cal-days button[aria-pressed="true"]:not([aria-current]) { box-shadow: inset 0 0 0 1.5px var(--main); }
+.cal-days button.has::after { content: ''; position: absolute; bottom: -3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--main); }
+.cal-days button[aria-current]:hover { background: var(--main); }
+.cal-list { display: grid; gap: 2px; margin-top: 8px; }
+.cal-list:empty { display: none; }
+.cal-day { margin: 6px 0 2px; font-size: 12px; font-weight: 700; color: var(--dim); }
+.cal-row { display: flex; align-items: baseline; gap: 8px; min-width: 0; padding: 5px 8px; margin: 0 -8px; border-radius: 8px; color: inherit; text-decoration: none; font-size: 13px; }
+a.cal-row:hover { background: var(--press); }
+.cal-row small { flex: none; color: var(--main-text); font-size: 11.5px; font-weight: 600; }
+.cal-row span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cal-row i { flex: none; font-style: normal; color: var(--dim); font-size: 11.5px; }
 .row { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 34px; padding: 0; border: 0; background: none; text-align: left; } .row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .row:hover span { text-decoration: underline; text-underline-offset: 3px; } .row small { flex: none; color: var(--dim); font-size: 12px; }
 .empty { margin: 0; color: var(--dim); font-size: 13px; }
 .todo { display: flex; align-items: center; } .todo label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 34px; cursor: pointer; overflow-wrap: anywhere; } .todo input:checked + span { color: var(--dim); text-decoration: line-through; } .todo .mini { opacity: 0; } .todo:is(:hover, :focus-within) .mini { opacity: 1; }

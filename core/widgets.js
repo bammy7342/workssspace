@@ -8,6 +8,7 @@ import { photoInput } from './photo.js';
 import { openPanel, when } from './memo-panel.js';
 import { memos, label, isEmpty } from './memo-data.js';
 import { fetchOften, rates } from './net.js';
+import { dayOf, daysIn } from './days.js';
 
 const DAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -100,28 +101,44 @@ export const widgets = {
     },
   },
 
+  // 달력: 날짜마다 그날 한 일(일기, 쓴 글, 다 읽은 책, 끝낸 할 일)이 점으로. 날짜를 누르면 아래에 목록 (core/days.js가 각 작업공간에 물어봄)
   calendar: {
     name: '달력',
     draw(box) {
       const now = new Date();
-      let y = now.getFullYear(), m = now.getMonth();
-      const title = h('b'), days = h('div.cal-days');
+      let y = now.getFullYear(), m = now.getMonth(), picked = dayOf(), got = [], asking = 0;
+      const title = h('b'), days = h('div.cal-days'), list = h('div.cal-list');
+      const month = () => `${y}-${String(m + 1).padStart(2, '0')}`;
       const fill = () => {
-        const t = new Date();
+        const t = dayOf();
         title.textContent = `${y}년 ${m + 1}월`;
         const blank = new Date(y, m, 1).getDay(), last = new Date(y, m + 1, 0).getDate();
         days.replaceChildren(...DAYS.map(d => h('small', { text: d })),
           ...Array.from({ length: blank }, () => h('i')),
           ...Array.from({ length: last }, (_, i) => {
-            const today = y === t.getFullYear() && m === t.getMonth() && i + 1 === t.getDate();
-            return h('span', { text: i + 1, 'aria-current': today ? 'date' : null });
+            const day = `${month()}-${String(i + 1).padStart(2, '0')}`, n = got.filter(x => x.day === day).length;
+            return h('button', { text: i + 1, 'aria-current': day === t ? 'date' : null, 'aria-pressed': String(day === picked), 'aria-label': `${m + 1}월 ${i + 1}일${n ? `, ${n}개` : ''}`,
+              class: n ? 'has' : null, onclick: () => { picked = day; fill(); } });
           }));
+        // 고른 날의 것 + 월까지만 아는 것(다 읽은 책 등)은 그달 전체에
+        const [, pm, pd] = picked.split('-').map(Number), inDay = picked.startsWith(month()) ? got.filter(x => x.day === picked) : [], inMonth = got.filter(x => x.day === month());
+        const row = x => h(x.href ? 'a.cal-row' : 'div.cal-row', { href: x.href ?? null }, h('small', { text: x.kind }), h('span', { text: x.title }), x.note ? h('i', { text: x.note }) : null);
+        list.replaceChildren(
+          ...(picked.startsWith(month()) ? [h('p.cal-day', { text: `${pm}월 ${pd}일` }), ...(inDay.length ? inDay.map(row) : [h('p.info-hint', { text: '이날 남긴 것이 없어요' })])] : []),
+          ...(inMonth.length ? [h('p.cal-day', { text: `${m + 1}월 전체` }), ...inMonth.map(row)] : []));
       };
-      const move = n => { const d = new Date(y, m + n, 1); y = d.getFullYear(); m = d.getMonth(); fill(); };
-      fill();
+      const load = async () => {
+        const mine = ++asking, want = month();
+        got = [];
+        fill();
+        const all = await daysIn(want).catch(() => []);
+        if (mine === asking) { got = all; fill(); }
+      };
+      const move = n => { const d = new Date(y, m + n, 1); y = d.getFullYear(); m = d.getMonth(); load(); };
+      load();
       box.append(h('div.cal-head', {}, title,
         h('button.mini', { icon: 'prev', 'aria-label': '지난달', onclick: () => move(-1) }),
-        h('button.mini', { icon: 'next', 'aria-label': '다음 달', onclick: () => move(1) })), days);
+        h('button.mini', { icon: 'next', 'aria-label': '다음 달', onclick: () => move(1) })), days, list);
       const timer = setInterval(() => { if (new Date().getDate() !== now.getDate()) { now.setTime(Date.now()); fill(); } }, 60000);
       return () => clearInterval(timer);
     },
@@ -146,13 +163,13 @@ export const widgets = {
   todo: {
     name: '할 일', title: '할 일',
     draw(box, data, save) {
-      let items = data || [];                    // [{ text, done }]
+      let items = data || [];                    // [{ text, done, made, doneOn }]. made·doneOn = 만든 날·끝낸 날 ('YYYY-MM-DD', 홈 달력에 나옴)
       const list = h('div.todo-list');
       const keep = () => { save(items); fill(); };
       const fill = () => list.replaceChildren(...items.map((it, i) => {
         const check = h('input', { type: 'checkbox' });
         check.checked = it.done;
-        check.addEventListener('change', () => { items = items.map((x, j) => j === i ? { ...x, done: check.checked } : x); keep(); });
+        check.addEventListener('change', () => { items = items.map((x, j) => j === i ? { ...x, done: check.checked, doneOn: check.checked ? dayOf() : null } : x); keep(); });
         return h('div.todo', {}, h('label', {}, check, h('span', { text: it.text })),
           h('button.mini', { icon: 'close', 'aria-label': `${it.text} 지우기`, onclick: () => { items = items.filter((_, j) => j !== i); keep(); } }));
       }));
@@ -163,7 +180,7 @@ export const widgets = {
         const text = input.value.trim();
         if (!text) return;
         input.value = '';
-        items = [...items, { text, done: false }];
+        items = [...items, { text, done: false, made: dayOf() }];
         keep();
       });
       fill();

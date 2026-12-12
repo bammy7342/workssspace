@@ -7,7 +7,10 @@
 // photos의 <id> = 직접 고른 표지 사진 (작품과 책). 목록의 cover = { photo: true } 또는 { tone: 색 번호 }, 없으면 저절로 정해짐
 // study     = [{ id, title, text, link, at }]          공부 노트
 // books     = [{ id, title, by, publisher, isbn, cover, small, photo, state, at, start, stars, note, lines, vol, total, run, made, edited }]   읽은 책. start = 읽기 시작한 날(읽는 중), run = 시리즈 상태(ing 연재 중·end 완결·rest 휴재). vol = 시리즈를 몇 권까지 읽었는지. cover·small = 표지 주소, photo면 사진이 먼저, at = '2026-12-10' 또는 월까지만 '2024-03', edited = 마지막으로 고친 때
-// folders   = [이름]    goal = 하루 목표    days = { '2026-12-10': 글자 수 }
+// folders   = [이름]    goal = 하루 목표
+// days      = { '2026-12-10': { <글 id>: 그날 늘어난 글자 수 } }   글을 쓴 날. 홈 달력의 '그날 쓴 글'도 여기서 ('' = 2026-12-13 전이라 어느 글인지 모름)
+// diary:<날짜> = { html, chars, at }   일기. 날짜('2026-12-13') 하나에 하나
+// 날짜는 모두 'YYYY-MM-DD' (월까지만 알면 'YYYY-MM'). at·made·edited 같은 '고친 시각'은 숫자(ms)
 // local의 ui:<id> = 열어 둔 탭과 칸 너비, ui:cat = 고른 카테고리, bookKey = 카카오 책 검색 키 (이 컴퓨터에만)
 import { config } from './config.js';
 import { toText, count, esc } from './text.js';
@@ -16,6 +19,7 @@ export const uid = () => Date.now().toString(36) + Math.random().toString(36).sl
 export const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-'); };
 export const newPart = (title = '', html = '') => ({ id: uid(), title, html });
 
+const sum = v => typeof v === 'number' ? v : Object.values(v ?? {}).reduce((a, b) => a + b, 0);
 const blankPiece = more => ({ id: uid(), title: '', folder: null, tags: [], font: config.font, at: Date.now(), made: Date.now(), chars: 0, peek: '', ...more });
 
 export function createData({ store, local, photos }) {
@@ -132,15 +136,29 @@ export function createData({ store, local, photos }) {
       await store.set('folders', (await folders()).filter(f => f !== name));
       await change(all => all.map(p => p.folder === name ? { ...p, folder: null } : p));
     },
-    days: () => store.get('days', {}),
+    // { 날짜: 그날 쓴 글자 수 }
+    days: async () => Object.fromEntries(Object.entries(await store.get('days', {})).map(([d, v]) => [d, sum(v)])),
+    dayLog: () => store.get('days', {}),      // { 날짜: { 글 id: 글자 수 } }
     goal: () => store.get('goal', config.goal),
     setGoal: n => store.set('goal', n),
-    todayCount: async () => (await store.get('days', {}))[today()] ?? 0,
-    async addToday(n) {
-      const days = await store.get('days', {}), d = today();
-      days[d] = Math.max(0, (days[d] ?? 0) + n);
+    todayCount: async () => sum((await store.get('days', {}))[today()]),
+    // 오늘 이 글에 n자를 더 씀. 오늘 쓴 글자 전체를 돌려줌
+    addToday: (id, n) => inLine(async () => {
+      const days = await store.get('days', {}), d = today(), day = typeof days[d] === 'number' ? { '': days[d] } : (days[d] ?? {});
+      day[id] = Math.max(0, (day[id] ?? 0) + n);
+      days[d] = day;
       await store.set('days', days);
-      return days[d];
+      return sum(day);
+    }),
+    // 일기: 날짜 하나에 하나. 다 지우면 그날 일기도 없어짐
+    diaryDays: async () => (await store.keys()).filter(k => k.startsWith('diary:')).map(k => k.slice(6)).sort(),
+    diary: day => store.get('diary:' + day, null),
+    async saveDiary(day, html) {
+      const chars = count([{ html }]);
+      if (!chars) { await store.del('diary:' + day); return null; }
+      const d = { html, chars, at: Date.now() };
+      await store.set('diary:' + day, d);
+      return d;
     },
   };
 }

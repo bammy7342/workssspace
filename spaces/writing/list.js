@@ -5,20 +5,26 @@ import { when, nameOf, num } from './data.js';
 import { chip, goalButton, removePiece } from './panels.js';
 import { createStudy } from './study.js';
 import { createBooks } from './books.js';
+import { createDiary } from './diary.js';
 
-const pick = { type: null, folder: null, tag: null };      // 작품을 보고 돌아와도 고른 그대로
-// 무엇을 먼저 보여 줄지: 서재에 들어올 때는 config.first, 작품을 열었다가 돌아오면 작품 목록
-export const showFirst = () => { pick.books = config.first === 'books'; };
-export const showPieces = () => { pick.books = false; };
+const pick = { type: null, folder: null, tag: null, tab: config.first, day: null };      // 작품을 보고 돌아와도 고른 그대로. tab = 위쪽에서 고른 칸, day = 일기에서 열 날
+// 무엇을 먼저 보여 줄지: 서재에 들어올 때는 config.first, 작품을 열었다가 돌아오면 쓰는 글. show(tab, day) = 주소로 바로 갈 때 (#/s/library/diary/2026-12-13)
+export const showFirst = () => { pick.tab = config.first; };
+export const showPieces = () => { pick.tab = 'pieces'; };
+export const showTab = (tab, day = null) => { pick.tab = tab; pick.day = day; };
+let closeTab = null;      // 일기처럼 나가기 전에 저장할 게 있는 칸
 
 // make = 들어오자마자 여는 새로 만들기 창: 'text' / 'world'
 export async function renderList(root, app, data, make) {
   const { h, ic } = app, lib = app.worlds;
-  // 읽은 책 | 작품 (먼저 보이는 것을 왼쪽에)
-  if (make) pick.books = false;
-  const tabs = h('div.w-heads', { role: 'group', 'aria-label': '볼 것' }, ...(config.first === 'books' ? [[true, config.books.title], [false, config.pieces]] : [[false, config.pieces], [true, config.books.title]]).map(([on, name]) =>
-    h('button', { 'aria-pressed': String(!!pick.books === on), text: name, onclick: () => { if (!!pick.books !== on) { pick.books = on; renderList(root, app, data); } } })));
-  if (pick.books) { root.replaceChildren(h('div.w-library', {}, await createBooks(app, data, tabs), await createStudy(app, data))); return () => {}; }
+  // 읽은 책 | 쓰는 글 | 일기 (순서는 config.tabs)
+  { const f = closeTab; closeTab = null; await f?.(); }
+  if (make) pick.tab = 'pieces';
+  const names = { books: config.books.title, pieces: config.pieces, diary: config.diary.title };
+  const tabs = h('div.w-heads', { role: 'group', 'aria-label': '볼 것' }, ...config.tabs.map(t =>
+    h('button', { 'aria-pressed': String(pick.tab === t), text: names[t], onclick: () => { if (pick.tab !== t) { pick.tab = t; renderList(root, app, data); } } })));
+  if (pick.tab === 'books') { root.replaceChildren(h('div.w-library', {}, await createBooks(app, data, tabs), await createStudy(app, data))); return () => {}; }
+  if (pick.tab === 'diary') { const d = await createDiary(app, data, tabs, pick.day); pick.day = null; root.replaceChildren(h('div.w-library.w-diarypage', {}, d.el)); closeTab = d.close; return () => { const f = closeTab; closeTab = null; return f?.(); }; }
   let all = [], files = [], folders = [], texts = null, word = '';
   const load = async () => { files = lib ? await data.gather(lib) : []; all = await data.list(); folders = await data.folders(); texts = null; all.sort((a, b) => timeOf(b) - timeOf(a)); };
   const worldsOf = p => files.filter(f => p.worlds?.includes(f.id));
