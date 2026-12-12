@@ -11,6 +11,7 @@ const PATHS = {
   undo:   '<path d="M8 5 4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11h-3"/>',
   redo:   '<path d="M16 5l4 4-4 4"/><path d="M20 9H10a5.500 5.500 0 0 0 0 11h3"/>',
   clock:  '<circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/>',
+  cal:    '<rect x="4" y="5.500" width="16" height="14.500" rx="2"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>',
   memo:   '<path d="M4 5h16v11.500H10L6 20v-3.500H4z"/><path d="M8 9.500h8M8 12.500h5"/>',
   check:  '<circle cx="12" cy="12" r="8"/><path d="M8.500 12l2.500 2.500 4.500-5"/>',
   note:   '<path d="M4 20h16M6 15.500l9-9 2.500 2.500-9 9H6z"/>',

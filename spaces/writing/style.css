@@ -372,3 +372,32 @@
 .space-writing .w-shape .w-shot { width: 120px; height: 110px; }
 .space-writing .w-joinlist { max-height: 30vh; overflow-y: auto; }
 .space-writing .w-joinlist .w-item { height: 40px; }
+
+/* 날짜 적기 (daypick.js): 칸에 바로 치거나, 달력 버튼으로 아래에 작은 달력. 홈 달력과 같은 모양 */
+.space-writing .w-dayline { align-items: flex-start; } .space-writing .w-dayline > span { line-height: 38px; }
+.space-writing .w-daywrap { flex: 1; min-width: 0; }
+.space-writing .w-dayfield { display: flex; align-items: center; gap: 6px; }
+.space-writing .w-dayrow .w-input.w-dayin { width: 150px; font-variant-numeric: tabular-nums; }
+.space-writing .w-dayfield .w-tool[aria-expanded="true"] { background: var(--w-field); color: var(--w-ink); }
+.space-writing .w-daynote { margin-left: 4px; } .space-writing .w-daynote.bad { color: var(--w-red); }
+.space-writing .w-yearbtn { padding: 4px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; } .space-writing .w-yearbtn:hover { background: var(--w-hover); }
+.space-writing .w-dayhead { gap: 4px; }
+.space-writing .w-years { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 8px 0 4px; }
+.space-writing .w-years button { display: grid; place-items: center; height: 36px; border-radius: 10px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.space-writing .w-years button:not(:disabled):hover { background: var(--w-hover); }
+.space-writing .w-years button[aria-pressed="true"] { background: var(--w-blue); color: var(--on-main); font-weight: 700; }
+.space-writing .w-daypick { width: min(350px, 100%); margin-top: 8px; padding: 12px 14px; border: 1px solid var(--w-line); border-radius: 18px; background: var(--w-bg); }
+.space-writing .w-daypick[hidden] { display: none; }
+.space-writing .w-dayhead { display: flex; align-items: center; } .space-writing .w-dayhead b { flex: 1; text-align: center; font-size: 14px; }
+.space-writing .w-months { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 6px 0 10px; }
+.space-writing :is(.w-months, .w-days) button { display: grid; place-items: center; height: 30px; border-radius: 10px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.space-writing :is(.w-months, .w-days) button:not(:disabled):hover { background: var(--w-hover); }
+.space-writing :is(.w-months, .w-days) button[aria-pressed="true"] { background: var(--w-blue); color: var(--on-main); font-weight: 700; }
+.space-writing .w-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; padding-top: 8px; border-top: 1px solid var(--w-line); }
+.space-writing .w-days small { display: grid; place-items: center; height: 22px; font-size: 11.5px; }
+.space-writing .w-days button { border-radius: 50%; width: 30px; justify-self: center; }
+.space-writing .w-dayhint { grid-column: 1 / -1; padding: 10px 4px 6px; color: var(--w-dim); font-size: 12px; line-height: 1.5; text-align: center; }
+.space-writing .w-dayquick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.space-writing .w-dayquick button { height: 28px; padding: 0 11px; border-radius: 14px; background: var(--w-field); font-size: 12px; }
+.space-writing .w-dayquick .w-close { margin-left: auto; background: none; color: var(--w-dim); }
+.space-writing .w-dayhead .w-yearbtn { margin: 0 auto; }

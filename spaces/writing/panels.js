@@ -65,7 +65,7 @@ export async function infoView(app, data, piece, { setType, onFont, redraw, remo
       b.style.fontFamily = f.css;
       return b;
     })),
-    h('button.w-link.w-danger', { text: '이 작품 지우기', onclick: remove }),
+    h('button.w-link.w-danger', { text: '이 글 지우기', onclick: remove }),
   ].filter(Boolean);
 }
 
@@ -74,11 +74,11 @@ export const fontOf = (app, piece) => app.fonts.find(x => x.id === piece.font) ?
 // 작품 지우기. 글이 있는 작품의 세계는 '세계만' 작품으로 책장에 남고, 세계만 있는 작품은 세계까지 지움. after는 지운 뒤와 되돌린 뒤에 부름
 export async function removePiece(app, data, p, after) {
   const lone = p.type === 'world';
-  if (!await app.sure(`'${nameOf(p)}' 작품을 지울까요?`, lone ? '세계 안의 생각과 지난 버전이 모두 지워져요.' : `글과 지난 버전이 같이 지워져요.${p.worlds?.length ? ' 세계는 서재에 따로 남아요.' : ''}`)) return;
+  if (!await app.sure(`'${nameOf(p)}' 글을 지울까요?`, lone ? '세계 안의 생각과 지난 버전이 모두 지워져요.' : `글과 지난 버전이 같이 지워져요.${p.worlds?.length ? ' 세계는 서재에 따로 남아요.' : ''}`)) return;
   const others = (await data.list()).filter(x => x.id !== p.id).flatMap(x => x.worlds ?? []);
   const undos = [await data.remove(p.id), ...(lone && app.worlds ? await Promise.all((p.worlds ?? []).filter(w => !others.includes(w)).map(app.worlds.remove)) : [])];
   after();
-  app.toast('작품을 지웠어요', '되돌리기', async () => { for (const undo of undos.reverse()) await undo(); after(); });
+  app.toast('글을 지웠어요', '되돌리기', async () => { for (const undo of undos.reverse()) await undo(); after(); });
 }
 
 // 긴 글의 챕터를 하나로 잇기. 챕터 제목은 글 속 제목으로, 첨삭은 그대로

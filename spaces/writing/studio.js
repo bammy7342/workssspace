@@ -172,7 +172,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
     body?.destroy(); big?.destroy(); close3d();
     body = big = page = notesBox = null; cards.clear();
     if (w) open3d(w);
-    else if (only) main.replaceChildren(h('div.w-blank', {}, ic('planet'), h('p', { text: '이 작품의 세계가 지워졌어요' }), h('button.w-btn.main', { text: '세계 더하기', onclick: joinWorld })));
+    else if (only) main.replaceChildren(h('div.w-blank', {}, ic('planet'), h('p', { text: '이 글의 세계가 지워졌어요' }), h('button.w-btn.main', { text: '세계 더하기', onclick: joinWorld })));
     else if (!key) {
       main.replaceChildren(h('div.w-blank', {}, ic('pen'), h('p', { text: '왼쪽에서 챕터나 세계 항목을 누르면 여기에 열려요' }),
         h('button.w-btn', { text: '첫 챕터 열기', onclick: () => open('p:' + parts[0].id) })));
@@ -194,13 +194,13 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
     const box = h('div.w-space3d'), my = view3d = { w, api: null };
     main.replaceChildren(box);
     lib.mount(box, w, { places: placesOf, onHere: () => drawSide() }).then(api => { if (view3d === my) my.api = api; else api.off(); },
-      e => { console.error(e); box.replaceChildren(h('p.w-empty', { text: '3D를 열지 못했어요. 작품을 닫고 다시 열어 주세요.' })); });
+      e => { console.error(e); box.replaceChildren(h('p.w-empty', { text: '3D를 열지 못했어요. 글을 닫고 다시 열어 주세요.' })); });
   }
   function close3d() { const v = view3d; view3d = null; v?.api?.off(); }
   // 새로 만들거나 이미 있는 세계를 골라서 이 작품에 더하기
   async function joinWorld() {
     const files = (await lib.list()).filter(f => !worlds.some(w => w.file.id === f.id));
-    const got = await app.choose('.w-join', '세계 더하기', end => [h('b', { text: '세계 더하기' }), h('p', { text: '새로 만들거나, 이미 있는 세계를 골라 주세요. 같은 세계를 여러 작품에서 같이 쓸 수도 있어요.' }),
+    const got = await app.choose('.w-join', '세계 더하기', end => [h('b', { text: '세계 더하기' }), h('p', { text: '새로 만들거나, 이미 있는 세계를 골라 주세요. 같은 세계를 여러 글에서 같이 쓸 수도 있어요.' }),
       shapeCards(app, shape => end({ shape })),
       ...(files.length ? [h('h3', { text: '이미 있는 세계' }), h('div.w-joinlist', {}, ...files.map(f => h('button.w-item', { onclick: () => end({ id: f.id }) }, worldShot(app, f.shape, f.land), h('span', { text: f.title }), h('small', { text: `생각 ${f.count}개 · ${when(f.at)}` }))))] : [])]);
     if (!got || !main.isConnected) return;
@@ -217,7 +217,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   }
   const setWorlds = async ids => { piece.worlds = ids; await data.patch(id, { worlds: ids }); };
   async function cutWorld(w) {
-    if (!await app.sure(`'${w.title()}' 세계를 이 작품에서 뺄까요?`, '지워지지 않고 서재에 따로 남아요.', '빼기')) return;
+    if (!await app.sure(`'${w.title()}' 세계를 이 글에서 뺄까요?`, '지워지지 않고 서재에 따로 남아요.', '빼기')) return;
     close3d();
     worlds.splice(worlds.indexOf(w), 1);
     await w.close();
@@ -287,7 +287,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   async function addFromText(text) {
     const name = text.replace(/\s+/g, ' ').trim().slice(0, 60), w = worldNow();
     if (!name) return;
-    if (!w) return app.toast('이 작품에 아직 세계가 없어요', '세계 더하기', joinWorld);
+    if (!w) return app.toast('이 글에 아직 세계가 없어요', '세계 더하기', joinWorld);
     const same = w.items().find(i => i.name.trim() === name);
     if (same) return showItem(same.id);
     const kind = !w.file.novel ? null : await app.choose('.w-kindpick', '분류', end => [h('b', { text: `'${name}' 추가하기` }), h('p', { text: `${w.title()}의 어디에 넣을까요?` }),
@@ -453,11 +453,11 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   function sideWorld() {
     const w = worldNow();
     if (!lib) return [h('p.w-empty', { text: '세계를 열 수 없어요' })];
-    if (!w) return [h('div.w-ai', {}, ic('planet'), h('p', { text: '아직 세계가 없어요. 새로 만들거나, 서재에 있는 세계를 이 작품에 더해 보세요.' }), h('button.w-btn.main', { text: '세계 더하기', onclick: joinWorld }))];
+    if (!w) return [h('div.w-ai', {}, ic('planet'), h('p', { text: '아직 세계가 없어요. 새로 만들거나, 서재에 있는 세계를 이 글에 더해 보세요.' }), h('button.w-btn.main', { text: '세계 더하기', onclick: joinWorld }))];
     // 이 작품의 세계들. 누르면 그 세계가 열리고, 아래 목록과 관계도도 그 세계 것으로
-    const head = [h('div.w-folds.w-worlds', {}, fold('worlds', '이 작품의 세계', worlds.length, joinWorld, worlds.map(x => {
+    const head = [h('div.w-folds.w-worlds', {}, fold('worlds', '이 글의 세계', worlds.length, joinWorld, worlds.map(x => {
       const el = rowOf(x === w && inWorld() && w.here === 'root', () => { x.here = 'root'; if (view3d?.w === x) view3d.api?.go('root'); else pickWorld(x); }, ic('planet'), x.title(), `생각 ${x.items().length}개`,
-        only && worlds.length === 1 ? null : tool('close', '이 작품에서 빼기', () => cutWorld(x)));
+        only && worlds.length === 1 ? null : tool('close', '이 글에서 빼기', () => cutWorld(x)));
       el.classList.toggle('w-now', x === w);
       return el;
     }))),
@@ -548,7 +548,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
     ai: ['AI', rightAI],
     // 위쪽 줄의 버튼으로 여는 것
     out: ['내보내기', () => outView(app, now, () => fontOf(app, piece))],
-    info: ['작품 정보', () => infoView(app, data, piece, infoDoes(() => drawRight()))] };
+    info: ['글 정보', () => infoView(app, data, piece, infoDoes(() => drawRight()))] };
   const extra = ['out', 'info'];
   function rightNotes() {
     const list = parts.flatMap(p => alive(p).map(n => [p, n]));
@@ -587,7 +587,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   const openTool = k => { if (inWorld()) ui.info = true; else { ui.tool = k; ui.right = true; } saveUi(); layout(); drawRight(); };
 
   // ── 틀 ──
-  const docName = h('input.w-docname', { placeholder: '작품 제목', 'aria-label': '작품 제목', maxlength: 100, spellcheck: 'false' });
+  const docName = h('input.w-docname', { placeholder: '글 제목', 'aria-label': '글 제목', maxlength: 100, spellcheck: 'false' });
   docName.value = title;
   const setTitle = t => {
     title = t;
@@ -598,7 +598,7 @@ export async function renderStudio(root, app, data, piece, reopen, start) {
   docName.addEventListener('input', () => { setTitle(docName.value); const head = !long && partNow() && main.querySelector('.w-parttitle'); if (head) head.value = title; });
   docName.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) body?.focus(); });
   const outTool = tool('out', '내보내기', () => openTool('out'));
-  const infoTool = tool('gear', '작품 정보', () => { if (inWorld() ? ui.info : ui.right && ui.tool === 'info') { if (inWorld()) ui.info = false; else ui.right = false; saveUi(); layout(); } else openTool('info'); });
+  const infoTool = tool('gear', '글 정보', () => { if (inWorld() ? ui.info : ui.right && ui.tool === 'info') { if (inWorld()) ui.info = false; else ui.right = false; saveUi(); layout(); } else openTool('info'); });
   // 저장 버튼: 바로 저장하고 지금 모습을 지난 버전으로 남김 (이 작품의 세계도)
   async function saveAll() {
     try {

@@ -6,7 +6,7 @@
 // world:<id> = 예전 긴 글의 세계. moveWorlds가 세계 파일로 옮긴 뒤 사본으로만 남음 (moved = 옮긴 파일)
 // photos의 <id> = 직접 고른 표지 사진 (작품과 책). 목록의 cover = { photo: true } 또는 { tone: 색 번호 }, 없으면 저절로 정해짐
 // study     = [{ id, title, text, link, at }]          공부 노트
-// books     = [{ id, title, by, publisher, isbn, cover, small, photo, state, at, stars, note, lines, vol, total, made, edited }]   읽은 책. vol = 시리즈를 몇 권까지 읽었는지. cover·small = 표지 주소, photo면 사진이 먼저, at = '2026-12-10', edited = 마지막으로 고친 때
+// books     = [{ id, title, by, publisher, isbn, cover, small, photo, state, at, start, stars, note, lines, vol, total, run, made, edited }]   읽은 책. start = 읽기 시작한 날(읽는 중), run = 시리즈 상태(ing 연재 중·end 완결·rest 휴재). vol = 시리즈를 몇 권까지 읽었는지. cover·small = 표지 주소, photo면 사진이 먼저, at = '2026-12-10' 또는 월까지만 '2024-03', edited = 마지막으로 고친 때
 // folders   = [이름]    goal = 하루 목표    days = { '2026-12-10': 글자 수 }
 // local의 ui:<id> = 열어 둔 탭과 칸 너비, ui:cat = 고른 카테고리, bookKey = 카카오 책 검색 키 (이 컴퓨터에만)
 import { config } from './config.js';

@@ -3,8 +3,9 @@ import { config } from './config.js';
 import { uid, today, num } from './data.js';
 import { chip } from './panels.js';
 import { findBooks } from './bookfind.js';
+import { dayPick, dayLabel } from './daypick.js';
 
-const STATES = Object.entries(config.books.states);
+const STATES = Object.entries(config.books.states), RUNS = Object.entries(config.books.runs);
 // 시리즈: vol = 몇 권까지 읽었는지 (없으면 한 권짜리 책), total = 전체 권수 (안 적어도 됨)
 const volText = b => !b.vol ? '' : b.total ? `${num(b.vol)} / ${num(b.total)}권` : `${num(b.vol)}권까지`;
 const VOL = /[\s,]+(?:vol\.?\s*|제\s*)?(\d{1,3})\s*권?$/i;      // '원피스 45', 'Slam Dunk, Vol. 1'
@@ -17,7 +18,7 @@ function oneMore(b) {
   const m = !b.vol && b.title.match(VOL);
   if (m) { b.title = b.title.slice(0, m.index); setVol(b, +m[1]); } else setVol(b, (b.vol ?? 0) + 1);
 }
-const dayText = d => { const [y, m, n] = d.split('-').map(Number); return `${y === new Date().getFullYear() ? '' : y + '년 '}${m}월 ${n}일`; };
+const dayText = d => dayLabel(d, true);      // 올해는 연도 빼고. 월까지만 적은 책은 '2024년 3월'
 
 // { main: 왼쪽에 들어갈 것 }. tabs = '읽은 책 | 작품' 버튼
 export async function createBooks(app, data, tabs) {
@@ -44,8 +45,8 @@ export async function createBooks(app, data, tabs) {
     const rows = [[config.books.states.now, hit.filter(b => b.state === 'now')], ...years.map(y => [y ? `${y}년` : '읽은 날을 안 적은 책', done.filter(b => (b.at?.slice(0, 4) ?? '') === y).sort((a, b) => (b.at ?? '').localeCompare(a.at ?? '') || b.made - a.made)]),
       [config.books.states.want, hit.filter(b => b.state === 'want')]].filter(r => r[1].length);
     list.replaceChildren(...rows.map(([name, books]) => h('section', {}, h('h2', {}, name, h('small', { text: ` ${num(books.reduce((n, b) => n + (b.state === 'done' && b.vol || 1), 0))}권` })),
-      h('div.w-bookgrid', {}, ...books.map(b => h('div.w-bookslot', {}, h('button.w-bookitem', { onclick: () => open(b) }, cover(b), h('b', { text: b.title }), b.vol ? h('small.w-vol', { text: volText(b) }) : null, h('small', { text: b.by }),
-        h('small', {}, stars(b.stars), b.state === 'done' && b.at ? dayText(b.at) : '')),
+      h('div.w-bookgrid', {}, ...books.map(b => h('div.w-bookslot', {}, h('button.w-bookitem', { onclick: () => open(b) }, cover(b), h('b', { text: b.title }), b.vol ? h('small.w-vol', { text: [volText(b), config.books.runs[b.run]].filter(Boolean).join(' · ') }) : null, h('small', { text: b.by }),
+        h('small', {}, stars(b.stars), b.state === 'done' && b.at ? dayText(b.at) : b.state === 'now' && b.start ? `${dayText(b.start)}부터` : '')),
         b.vol && b.vol !== b.total ? app.tool('plus', `${b.title} 한 권 더 읽음`, async () => { oneMore(b); await data.saveBook(b); draw(); }) : null))))));
     if (!rows.length) list.append(h('div.w-ai', {}, ic('book'), h('p', { text: word ? '찾는 책이 없어요' : config.books.empty }), word ? null : h('button.w-btn.main', { text: '첫 책 추가하기', onclick: find })));
     total.textContent = `지금까지 ${num(all.reduce((n, b) => n + (b.state === 'want' ? 0 : b.vol ?? (b.state === 'done' ? 1 : 0)), 0))}권`;
@@ -108,11 +109,14 @@ export async function createBooks(app, data, tabs) {
     const save = () => data.saveBook(b);
     const todo = await app.choose('.w-bookcard', b.title, end => {
       const pic = h('div'), states = h('div.w-chips', { role: 'group', 'aria-label': '읽은 상태' }), rate = h('div.w-rate', { role: 'group', 'aria-label': '별점' });
-      const day = h('input.w-input', { type: 'date', 'aria-label': '다 읽은 날', max: today() }), dayRow = h('label.w-dayrow', {}, h('span', { text: '다 읽은 날' }), day);
+      const { days } = config.books;
+      const day = dayPick(app, b.at, v => { b.at = v; save(); }, { label: '다 읽은 날', days }), dayRow = h('div.w-dayrow.w-dayline', {}, h('span', { text: '다 읽은 날' }), day.el);
+      const begin = dayPick(app, b.start, v => { b.start = v; save(); }, { label: '읽기 시작한 날', days }), startRow = h('div.w-dayrow.w-dayline', {}, h('span', { text: '읽기 시작한 날' }), begin.el);
+      const thisDay = () => days ? today() : today().slice(0, 7);
       const field = (key, name, hint) => { const t = h('textarea.w-input', { placeholder: hint, 'aria-label': name }); t.value = b[key] ?? ''; t.addEventListener('input', () => { b[key] = t.value; save(); }); return h('label.w-field', {}, h('span', { text: name }), t); };
       const name = h('input.w-itemname', { 'aria-label': '제목', maxlength: 120 });
       name.addEventListener('input', () => { b.title = name.value.trim() || b.title; save(); });
-      const vols = h('div.w-dayrow'), count = (key, label, hint) => {
+      const vols = h('div.w-dayrow'), runs = h('div.w-dayrow'), count = (key, label, hint) => {
         const i = h('input.w-input.w-count', { type: 'number', min: 0, max: 9999, placeholder: hint, 'aria-label': label });
         i.value = b[key] ?? '';
         i.addEventListener('change', () => { const n = parseInt(i.value, 10); if (key === 'vol') setVol(b, n); else { b.total = n > 0 ? Math.min(n, 9999) : null; setVol(b, b.vol ?? 0); } save(); drawTop(); });
@@ -123,18 +127,19 @@ export async function createBooks(app, data, tabs) {
         name.value = b.title;
         vols.replaceChildren(...(b.vol ? [h('span', { text: '읽은 권수' }), count('vol', '읽은 권수', ''), app.tool('plus', '한 권 더', () => { oneMore(b); save(); drawTop(); }), h('span', { text: '전체' }), count('total', '전체 권수', '몰라요')]
           : [h('button.w-link', { text: '+ 만화나 시리즈예요', title: '여러 권을 표지 하나로 묶어요', onclick: () => { oneMore(b); save(); drawTop(); } })]));
-        states.replaceChildren(...STATES.map(([k, name]) => chip(app, name, b.state === k, () => { b.state = k; if (k === 'done' && !b.at) b.at = day.value = today(); save(); drawTop(); })));
+        runs.hidden = !b.vol;
+        runs.replaceChildren(h('span', { text: '시리즈' }), h('div.w-chips', { role: 'group', 'aria-label': '시리즈 상태' }, ...RUNS.map(([k, n]) => chip(app, n, b.run === k, () => { b.run = b.run === k ? null : k; save(); drawTop(); }))));
+        states.replaceChildren(...STATES.map(([k, name]) => chip(app, name, b.state === k, () => { b.state = k; if (k === 'done' && !b.at) day.set(b.at = thisDay()); if (k === 'now' && !b.start) begin.set(b.start = thisDay()); save(); drawTop(); })));
         dayRow.hidden = rate.hidden = b.state !== 'done';
+        startRow.hidden = b.state !== 'now';
         rate.replaceChildren(...[1, 2, 3, 4, 5].map(n => h('button', { text: '★', 'aria-label': `별 ${n}개`, 'aria-pressed': String(n <= b.stars), onclick: () => { b.stars = b.stars === n ? 0 : n; save(); drawTop(); } })));
       };
-      day.value = b.at ?? '';
-      day.addEventListener('change', () => { b.at = day.value || null; save(); });
       drawTop();
       const photo = h('button.w-link', { text: '표지를 내 사진으로', onclick: () => app.pickPhoto(async src => {
         try { await data.setBookPhoto(b, src); } catch { app.toast('저장 공간이 부족해서 사진을 넣지 못했어요'); }
         drawTop();
       }, { max: 600, ratio: 2 / 3 }) });
-      return [h('div.w-bookside', {}, pic, photo), h('div.w-bookinfo', {}, name, h('small', { text: [b.by, b.publisher].filter(Boolean).join(' · ') }), states, vols, dayRow, rate,
+      return [h('div.w-bookside', {}, pic, photo), h('div.w-bookinfo', {}, name, h('small', { text: [b.by, b.publisher].filter(Boolean).join(' · ') }), states, vols, runs, dayRow, startRow, rate,
         field('note', '느낌', '한 줄이라도 좋아요'), field('lines', '기억에 남는 문장', '옮겨 적고 싶은 문장'),
         h('div.w-buttons', {}, h('button.w-btn.w-danger', { text: '이 책 빼기', onclick: () => end('drop') }), h('i.w-push'), h('button.w-btn.main', { text: '다 됐어요', onclick: () => end(null) })))];
     });
