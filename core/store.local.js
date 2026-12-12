@@ -1,7 +1,11 @@
-// localStorage 저장소. 키 = ws:<ns>:<key>, 값 = JSON
-// 함수는 전부 async: 나중에 store.supabase.js로 바꿔도 공간 코드가 그대로 동작하도록
-export function createStore(ns) {
-  const pre = `ws:${ns}:`;
+// localStorage 저장소. 값 = JSON. 함수는 전부 async: 나중에 서버 저장소로 바꿔도 공간 코드가 그대로 동작하도록
+// 저장 자리는 세 가지 (자세한 것은 STRUCTURE.md 5장)
+//   ws:<ns>:<key>          내 자료. 백업에 들어가고, 서버가 생기면 서버에도 올라감
+//   ws:_photo:<ns>:<key>   내 사진. 위와 같지만 사진만 따로 (서버의 사진 보관함으로 옮기기 쉽게)
+//   wsl:<ns>:<key>         이 컴퓨터에만. 화면 상태, 날씨·뉴스 임시 저장, 열쇠. 백업·서버에 안 들어감
+export const SYNC = 'ws:', LOCAL = 'wsl:';
+export function createStore(ns, { local = false } = {}) {
+  const pre = `${local ? LOCAL : SYNC}${ns}:`;
   return {
     async get(key, def = null) {
       const raw = localStorage.getItem(pre + key);
@@ -19,7 +23,7 @@ export function createStore(ns) {
 }
 
 // ── 백업: 이 앱이 저장한 것 전부 (ws: 로 시작하는 것만. 같은 주소의 다른 앱 것은 건드리지 않음) ──
-const mine = () => Object.keys(localStorage).filter(k => k.startsWith('ws:'));
+const mine = () => Object.keys(localStorage).filter(k => k.startsWith(SYNC));
 export async function dump() {
   return Object.fromEntries(mine().flatMap(k => { try { return [[k, JSON.parse(localStorage.getItem(k))]]; } catch { return []; } }));      // 깨진 값은 get도 못 읽으므로 뺌
 }

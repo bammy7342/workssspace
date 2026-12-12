@@ -1,15 +1,18 @@
 // 백업 파일 만들기와 읽기. 파일 = { app, version, at, data: { 'ws:…': 값 } }
+// 내 자료(ws:)만 들어가고 이 컴퓨터에만 두는 것(wsl:)은 빠짐. 예전 형식의 파일도 불러온 뒤 core/migrate.js가 맞춰 줌
 import { createStore, dump, replaceAll } from './store.js';
+import { VERSION } from './migrate.js';
 
 const APP = 'worksspace';
 const store = createStore('_core');
+const here = createStore('_core', { local: true });     // 마지막 백업 때는 컴퓨터마다 다름
 
-export const lastBackup = () => store.get('backupAt', null);
+export const lastBackup = () => here.get('backupAt', null);
 
 export async function saveBackup(tag = '백업') {
   const at = Date.now(), d = new Date(at);
-  await store.set('backupAt', at);
-  const text = JSON.stringify({ app: APP, version: 1, at, data: await dump() });
+  await here.set('backupAt', at);
+  const text = JSON.stringify({ app: APP, version: VERSION, at, data: await dump() });
   const p = n => String(n).padStart(2, '0');
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
@@ -22,7 +25,7 @@ export async function saveBackup(tag = '백업') {
 export async function readBackup(file) {
   try {
     const b = JSON.parse(await file.text());
-    const ok = b.app === APP && b.version === 1 && b.data && typeof b.data === 'object'
+    const ok = b.app === APP && b.version >= 1 && b.version <= VERSION && b.data && typeof b.data === 'object'
       && Object.keys(b.data).length && Object.keys(b.data).every(k => k.startsWith('ws:'));
     return ok ? { at: b.at, data: b.data } : null;
   } catch { return null; }

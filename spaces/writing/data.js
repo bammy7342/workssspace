@@ -1,15 +1,14 @@
-// 저장. ctx.store만 씀
+// 저장. ctx의 store(내 자료), local(이 컴퓨터에만), photos(사진)만 씀
 // list      = [{ id, type, title, folder, tags, font, at, made, chars, peek }]   글 목록
 //             type 'world' = 글 없이 세계만 있는 작품. worlds = 이 작품의 세계 파일 id들. 세계 내용은 여기 없고 세계 저장 자리에만 있음 (ctx.borrow)
 // doc:<id>  = [{ id, title, html, notes }]             글 내용. 긴 글은 챕터마다 하나, 나머지는 하나뿐. notes = 첨삭 [{ id, text, fix }]
 // old:<id>  = [{ at, chars, title, type, parts }]      지난 버전 (최근 것이 앞)
 // world:<id> = 예전 긴 글의 세계. moveWorlds가 세계 파일로 옮긴 뒤 사본으로만 남음 (moved = 옮긴 파일)
-// ui:<id> = 열어 둔 탭과 칸 너비
-// photo:<id> = 직접 고른 표지 사진. 목록의 cover = { photo: true } 또는 { tone: 색 번호 }, 없으면 저절로 정해짐
+// photos의 <id> = 직접 고른 표지 사진 (작품과 책). 목록의 cover = { photo: true } 또는 { tone: 색 번호 }, 없으면 저절로 정해짐
 // study     = [{ id, title, text, link, at }]          공부 노트
-// books     = [{ id, title, by, publisher, isbn, cover, small, photo, state, at, stars, note, lines, vol, total, made }]   읽은 책. vol = 시리즈를 몇 권까지 읽었는지. cover·small = 표지 주소, photo면 photo:<id>가 먼저, at = '2026-12-10'
-// bookKey   = 카카오 책 검색 키 (이 브라우저에만)
+// books     = [{ id, title, by, publisher, isbn, cover, small, photo, state, at, stars, note, lines, vol, total, made, edited }]   읽은 책. vol = 시리즈를 몇 권까지 읽었는지. cover·small = 표지 주소, photo면 사진이 먼저, at = '2026-12-10', edited = 마지막으로 고친 때
 // folders   = [이름]    goal = 하루 목표    days = { '2026-12-10': 글자 수 }
+// local의 ui:<id> = 열어 둔 탭과 칸 너비, ui:cat = 고른 카테고리, bookKey = 카카오 책 검색 키 (이 컴퓨터에만)
 import { config } from './config.js';
 import { toText, count, esc } from './text.js';
 
@@ -19,7 +18,7 @@ export const newPart = (title = '', html = '') => ({ id: uid(), title, html });
 
 const blankPiece = more => ({ id: uid(), title: '', folder: null, tags: [], font: config.font, at: Date.now(), made: Date.now(), chars: 0, peek: '', ...more });
 
-export function createData(store) {
+export function createData({ store, local, photos }) {
   let line = Promise.resolve();      // 목록을 고치는 일은 차례로 (서로 덮어쓰지 않게)
   const inLine = fn => (line = line.then(fn, fn));
   const list = async () => (await store.get('list', [])).sort((a, b) => b.at - a.at);
@@ -39,26 +38,27 @@ export function createData(store) {
       await store.set('study', [n.title, n.text, n.link].some(t => t.trim()) ? [...rest, { ...n }] : rest);
     }),
     dropStudy: id => inLine(async () => store.set('study', (await store.get('study', [])).filter(x => x.id !== id))),
-    photo: id => store.get('photo:' + id, null),
+    photo: id => photos.get(id, null),
     books: () => store.get('books', []),
     saveBook: b => inLine(async () => {
+      b.edited = Date.now();
       const list = await store.get('books', []), kept = { ...b };
       await store.set('books', list.some(x => x.id === b.id) ? list.map(x => x.id === b.id ? kept : x) : [...list, kept]);
     }),
-    async setBookPhoto(b, src) { await store.set('photo:' + b.id, src); b.photo = true; await this.saveBook(b); },
+    async setBookPhoto(b, src) { await photos.set(b.id, src); b.photo = true; await this.saveBook(b); },
     // 되돌리는 함수를 돌려줌
     async dropBook(id) {
-      const photo = await store.get('photo:' + id, null);
+      const photo = await photos.get(id, null);
       let kept = null;
       await inLine(async () => { const list = await store.get('books', []); kept = list.find(x => x.id === id); await store.set('books', list.filter(x => x.id !== id)); });
-      await store.del('photo:' + id);
-      return async () => { if (photo) await store.set('photo:' + id, photo); if (kept) await this.saveBook(kept); };
+      await photos.del(id);
+      return async () => { if (photo) await photos.set(id, photo); if (kept) await this.saveBook(kept); };
     },
-    bookKey: () => store.get('bookKey', ''),
-    setBookKey: k => k ? store.set('bookKey', k) : store.del('bookKey'),
+    bookKey: () => local.get('bookKey', ''),
+    setBookKey: k => k ? local.set('bookKey', k) : local.del('bookKey'),
     // cover = { tone } / { photo: true }와 사진 / null(저절로)
     async setCover(id, cover, photo) {
-      if (photo) await store.set('photo:' + id, photo); else await store.del('photo:' + id);
+      if (photo) await photos.set(id, photo); else await photos.del(id);
       await patch(id, { cover });
     },
     // 모든 세계는 어느 작품엔가 들어 있음: 어느 작품에도 없는 세계는 '세계만' 작품으로 책장에 올림
@@ -72,7 +72,7 @@ export function createData(store) {
         gone.push(...all.filter(p => p.type === 'world' && twice(p)));
         return [...all.filter(p => !gone.includes(p)), ...lone];
       });
-      for (const p of gone) if (p.cover?.photo) await store.del('photo:' + p.id);
+      for (const p of gone) if (p.cover?.photo) await photos.del(p.id);
       return files;
     },
     // 예전에 긴 글 안에 저장한 세계를 세계 파일로 옮기기. 글마다 한 번만
@@ -86,8 +86,8 @@ export function createData(store) {
       }
     },
     // 화면 상태 (고른 카테고리, 열어 둔 탭, 칸 너비)
-    ui: (key, def) => store.get('ui:' + key, def),
-    setUi: (key, v) => store.set('ui:' + key, v),
+    ui: (key, def) => local.get('ui:' + key, def),
+    setUi: (key, v) => local.set('ui:' + key, v),
     find: async id => (await list()).find(p => p.id === id),
     async create({ type, plan, folder, title = '', worlds }) {
       const p = blankPiece({ type, title, folder: folder ?? null, ...(worlds ? { worlds } : {}) });
@@ -103,14 +103,15 @@ export function createData(store) {
     },
     // 지운 글을 그대로 돌려줌 (되돌리기용)
     async remove(id) {
-      const kept = { p: await this.find(id), doc: await doc(id), old: await olds(id), world: await store.get('world:' + id, null), ui: await store.get('ui:' + id, null), photo: await store.get('photo:' + id, null) };
+      const kept = { p: await this.find(id), doc: await doc(id), old: await olds(id), world: await store.get('world:' + id, null), ui: await local.get('ui:' + id, null), photo: await photos.get(id, null) };
       await change(all => all.filter(p => p.id !== id));
-      for (const k of ['doc:', 'old:', 'world:', 'ui:', 'photo:']) await store.del(k + id);
+      for (const k of ['doc:', 'old:', 'world:']) await store.del(k + id);
+      await local.del('ui:' + id); await photos.del(id);
       return async () => {
         await store.set('doc:' + id, kept.doc); await store.set('old:' + id, kept.old);
         if (kept.world) await store.set('world:' + id, kept.world);
-        if (kept.ui) await store.set('ui:' + id, kept.ui);
-        if (kept.photo) await store.set('photo:' + id, kept.photo);
+        if (kept.ui) await local.set('ui:' + id, kept.ui);
+        if (kept.photo) await photos.set(id, kept.photo);
         await change(all => [...all, kept.p]);
       };
     },

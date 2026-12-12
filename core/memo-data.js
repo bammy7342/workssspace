@@ -19,48 +19,12 @@ export function label(m) {
 }
 export const isEmpty = m => !m.title.trim() && !m.text.trim();
 
-// ── 예전 저장 방식에서 옮기기 (각각 처음 한 번만) ──
-// 예전 메모장(space1)에 쓴 메모를 복사해 옴. 원본은 지우지 않음
-async function importOld() {
-  const old = createStore('space1');
-  const folders = await old.get('folders', []);
-  const name = id => folders.find(f => f.id === id)?.name || null;
-  await memoStore.set('folders', folders.map(f => f.name));
-  return (await old.get('notes', [])).map(n => ({ id: n.id, text: n.text, topic: null, folder: name(n.folder), at: n.at }));
-}
-// 첫 줄 → 제목, 나머지 → 내용
-function split({ stick, ...m }) {
-  if (m.title != null) return m;
-  const [title, ...rest] = m.text.trim().split('\n');
-  return { ...m, title: title.trim(), text: rest.join('\n').trim() };
-}
-const ready = (async () => {
-  if (await memoStore.get('split', false)) return;
-  let all = (await memoStore.get('items', null)) ?? await importOld();
-  // 2026-12-10까지 화면에 붙여 둔 포스트잇은 모두 지움. 혹시 몰라 지운 것은 ws:memo:stickiesOld에 남김
-  if (!await memoStore.get('stickiesCleared', false)) {
-    const old = all.filter(m => m.stick);
-    if (old.length) await memoStore.set('stickiesOld', old);
-    all = all.filter(m => !m.stick);
-    await memoStore.set('stickiesCleared', true);
-  }
-  // 그 뒤에 붙인 것은 포스트잇 목록으로
-  const stuck = all.filter(m => m.stick).map(m => {
-    const { id, title, text, at } = split(m);
-    return { id, title, text, at, stick: m.stick };
-  });
-  if (stuck.length) {
-    const have = await stickyStore.get('items', []);
-    await stickyStore.set('items', [...have, ...stuck.filter(s => !have.some(x => x.id === s.id))]);
-  }
-  await memoStore.set('items', all.filter(m => !m.stick).map(split));
-  await memoStore.set('split', true);
-})();
+// 예전 저장 방식에서 옮기는 일은 core/migrate.js가 앱을 켤 때 먼저 끝내 둠
 
 // ── 목록 하나 ──
 function createList(store, blank) {
   const fns = new Set();
-  const list = async () => { await ready; return store.get('items', []); };
+  const list = () => store.get('items', []);
   // 항상 최신 목록을 다시 읽고 고침 (탭을 여러 개 열어도 서로 덮어쓰지 않게)
   // src: 바꾼 쪽. 자기가 바꾼 걸 다시 그리지 않으려고 씀
   const change = async (fn, src) => {
@@ -86,7 +50,7 @@ function createList(store, blank) {
 export const memos = createList(memoStore, { topic: null, folder: null });
 export const stickies = createList(stickyStore, { stick: null });
 
-export const oldFolders = async () => { await ready; return memoStore.get('folders', []); };
+export const oldFolders = () => memoStore.get('folders', []);
 
 // 주제를 지워도 메모와 포스트잇은 남김
 export async function dropTopic(id) {

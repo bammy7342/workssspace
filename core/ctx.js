@@ -17,7 +17,9 @@ export function createCtx(def, path) {
     title: def.title,
     names: config.names,   // 앱 전체에서 같이 쓰는 이름
     path,
-    store: createStore(id),
+    store: createStore(id),                          // 내 자료 (백업·서버에 들어감)
+    local: createStore(id, { local: true }),         // 이 컴퓨터에만 (화면 상태, 열쇠 같은 것)
+    photos: createStore('_photo:' + id),             // 내 사진 (data URL). 서버가 생기면 사진 보관함으로
     // quiet = 주소만 바꾸고 화면은 그대로
     go: (p = '', { quiet = false } = {}) => {
       const to = `#/s/${id}${p ? '/' + p : ''}`;

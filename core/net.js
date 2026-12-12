@@ -3,7 +3,7 @@
 import { config } from './config.js';
 import { createStore } from './store.js';
 
-const net = createStore('_net');
+const net = createStore('_net', { local: true });     // 임시 저장이라 이 컴퓨터에만
 // trim = 받은 것에서 남길 것만 (저장 공간을 아끼려고). 돌려주는 것 { at, data, stale } 또는 null
 export async function fetchOften(key, url, minutes, trim = x => x) {
   const old = await net.get(key, null);

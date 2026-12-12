@@ -2,7 +2,7 @@
 
 앱 이름은 **궁리공방** (폴더·저장소 이름은 worksspace 그대로). 생각을 작업으로 키우는 개인 작업공간. 왼쪽 메뉴(홈 / 내 작업공간: 서재·가게·시장 / 프로필·설정). 작업공간은 이 3개뿐이고 가게·시장은 아직 '준비 중'. 상세 설계는 STRUCTURE.md 참고.
 
-- HTML/CSS/JS 그대로 (프레임워크·빌드 없음), 저장은 localStorage(`ws:<spaceId>:<key>`)
+- HTML/CSS/JS 그대로 (프레임워크·빌드 없음), 저장은 localStorage: 내 자료 `ws:<spaceId>:<key>`, 사진 `ws:_photo:`, 이 컴퓨터에만 `wsl:` (STRUCTURE.md 6장). 저장 형식을 바꾸면 core/migrate.js에 단계 추가
 - ctx.store 함수는 전부 async — 나중에 Supabase로 교체할 때 공간 코드 수정 없도록
 - core/는 공간 내부를 모름. 공간끼리 import 금지. 공간은 ctx만 사용.
 - 공간 하나를 작업할 때는 그 공간 폴더와 core/ctx.js만 읽기 (서재(writing)는 세계(world)를 ctx.borrow로 빌려 쓰므로 둘이 한 묶음)

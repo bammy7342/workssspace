@@ -1,5 +1,5 @@
 // 홈 오른쪽의 정보 칸. 무엇을 어떤 순서로 볼지 고를 수 있음
-// ws:_core:info = [{ id, type }]. 내용은 ws:_core:card:<id> (예전 대시보드 위젯의 내용도 그대로 이어받음)
+// ws:_core:info = [{ id, type }]. 내용은 ws:_core:card:<id> (예전 대시보드에서 이어받은 것은 core/migrate.js가 옮겨 둠)
 import { config } from './config.js';
 import { h, toast } from './dom.js';
 import { createStore } from './store.js';
@@ -10,12 +10,7 @@ const store = createStore('_core');
 async function load() {
   const saved = await store.get('info', null);
   if (saved) return saved.filter(c => widgets[c.type]);
-  // 처음 한 번: 대시보드에 올려 둔 할 일, 다짐, 사진을 이어받음
-  const old = await store.get('board3', []);
-  const idOf = type => (Array.isArray(old) ? old : []).find(c => c?.type === type)?.id ?? type;
-  const kept = ['motto', 'photo'].filter(t => idOf(t) !== t);
-  const has = await Promise.all(kept.map(t => store.get('card:' + idOf(t), null)));
-  const first = [...config.info, ...kept.filter((t, i) => has[i])].map(type => ({ id: idOf(type), type }));
+  const first = config.info.map(type => ({ id: type, type }));
   await store.set('info', first);
   return first;
 }

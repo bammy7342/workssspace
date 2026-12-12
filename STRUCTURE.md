@@ -45,7 +45,8 @@ core/                 메인. 공간의 내부는 모름
   install.js          앱으로 설치하기 (버튼은 설정에 있음)
   theme.js            밝게·어둡게와 포인트 색
   fonts.js, fonts.css 고를 수 있는 글꼴 8개
-  backup.js           백업 파일 만들기·읽기 (ws: 로 시작하는 것 전부)
+  backup.js           백업 파일 만들기·읽기 (ws: 로 시작하는 것 전부. wsl:은 빠짐)
+  migrate.js          저장 형식 맞추기 (켤 때 가장 먼저. 예전 자료 옮기기는 모두 여기에)
   memo-data.js, memo-panel.js, stickies.js   메모, 컨트롤 센터, 포스트잇
   topics.js           메뉴에 나오는 공간
   photo.js            내 사진 고르기
@@ -69,12 +70,12 @@ assets/fonts, assets/logo.svg (흰 그림, 바탕은 포인트 색), assets/app-
 |---|---|
 | `#/home` (또는 빈 주소, 모르는 주소) | 홈 |
 | `#/profile` `#/settings` | 프로필, 설정 |
-| `#/s/ideacard-1` | 서재 첫 화면(책장) |
-| `#/s/ideacard-1/<작품 id>` | 작품 하나. 뒤에 `/<세계 파일 id>`가 붙으면 그 세계부터 |
-| `#/s/ideacard-1/new` `new-world` | 책장에서 새로 만들기 창을 바로 엶 |
-| `#/s/ideacard-4` `#/s/ideacard-3` | 가게, 시장 (준비 중) |
+| `#/s/library` | 서재 첫 화면(책장) |
+| `#/s/library/<작품 id>` | 작품 하나. 뒤에 `/<세계 파일 id>`가 붙으면 그 세계부터 |
+| `#/s/library/new` `new-world` | 책장에서 새로 만들기 창을 바로 엶 |
+| `#/s/shop` `#/s/market` | 가게, 시장 (준비 중) |
 
-공간 id(`ideacard-N`)는 저장된 내용과 이어져 있어서 이름이 바뀌어도 그대로 둠.
+공간 id는 저장 자리 이름과 같음 (`library`, `world`, `shop`, `market`). 화면 이름(서재 등)은 바꿔도 되지만 id를 바꾸면 `migrate.js`에서 옮겨야 함. 예전 id(`ideacard-N`)의 주소는 `router.js`가 새 주소로 바꿔 줌 (`registry.js`의 `oldIds`).
 
 **날씨와 환율**은 열쇠가 필요 없는 무료 주소(Open-Meteo, Frankfurter)에서 바로 가져옴. 보내는 것은 고른 도시의 위치뿐. 잠깐 저장해 두고(`ws:_net:`), 못 가져오면 전에 받은 것을 보여 줌. 주가는 서버가 생긴 뒤에.
 
@@ -92,7 +93,9 @@ export function unmount() {}          // 타이머, 전역 이벤트 해제
 ```js
 ctx.id, ctx.title, ctx.path, ctx.names
 ctx.go(path, { quiet })  ctx.back()  ctx.onRoute(fn)  ctx.loadCss(url)  ctx.onTheme(fn)
-await ctx.store.get(key, def) / set(key, val) / del(key) / keys()
+await ctx.store.get(key, def) / set(key, val) / del(key) / keys()     내 자료 (백업·서버에 들어감)
+ctx.local                                          같은 함수. 이 컴퓨터에만 (화면 상태, 열쇠)
+ctx.photos                                         같은 함수. 사진(data URL)만
 await ctx.memos.list() / list({ all: true }) / add({ title, text })
 ctx.memos.open(id)  ctx.memos.onChange(fn)
 await ctx.borrow(종류)                             다른 공간이 빌려주는 것 (registry의 share). 없으면 null
@@ -106,12 +109,12 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 - `registry.js`의 `home` = 홈에 보여 줄 것을 내주는 파일 (최근 작업, 쓰던 글)
 - React 공간은 `mount`에서 `createRoot(root).render(...)`, `unmount`에서 해제. 설치 없이 쓰려면 esm.sh + htm
 
-### 서재 (`spaces/writing/`, id는 `ideacard-1`)
+### 서재 (`spaces/writing/`, id는 `library`)
 
 글과 세계를 한 작품 안에서. 종류는 긴 글 / 짧은 글 / 정리하는 글 / 세계만. 글에 세계를, 세계에 글을 언제든 더할 수 있음.
 
 - `list.js` 책장: 마지막에 쓴 작품은 큰 카드(고르거나 찾는 중에는 숨김), 나머지는 표지. 종류·폴더·태그, 내용까지 찾기, 새 작품. 표지는 세계 그림이나 색이 저절로 정해지고, 색이나 사진으로 바꿀 수 있음
-- `books.js` **읽은 책**: 책장 위의 '작품 | 읽은 책'으로 바꿈. 표지를 연도별로 꽂고 상태·읽은 날·별점·느낌·문장을 적음. 만화 같은 시리즈는 표지 하나로 묶고 읽은 권수(`vol`)를 적음. 표지는 주소만 저장하고, 안 열리면 작은 표지 → 색 표지. `bookfind.js` = 책 찾기: 카카오 키가 있으면 카카오(다음), 없으면 오픈 라이브러리. 키는 코드에 넣지 않고 `bookKey`로 브라우저에만 저장
+- `books.js` **읽은 책**: 책장 위의 '작품 | 읽은 책'으로 바꿈. 표지를 연도별로 꽂고 상태·읽은 날·별점·느낌·문장을 적음. 만화 같은 시리즈는 표지 하나로 묶고 읽은 권수(`vol`)를 적음. 표지는 주소만 저장하고, 안 열리면 작은 표지 → 색 표지. `bookfind.js` = 책 찾기: 카카오 키가 있으면 카카오(다음), 없으면 오픈 라이브러리. 키는 코드에 넣지 않고 `wsl:library:bookKey`로 이 컴퓨터에만 저장
 - `study.js` 책장 오른쪽 **공부** 칸: 하루에 하나씩 나오는 글쓰기 공부(`config.js`의 `lessons`) + 공부 노트(제목, 내용, 주소)
 - `studio.js` 작품 하나: 위쪽의 **글 | 세계**로 가운데를 바꿈. 다녀와도 보던 자리 그대로
   - 글: 왼쪽 챕터·세계·찾기(긴 글만) / 가운데 원고 / 오른쪽 첨삭·세계·메모·지난 버전·AI(자리만)
@@ -119,11 +122,11 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
   - 원고 위 줄의 **글씨**(`look.js`: 크기·줄 간격·너비, 모든 작품에 같이 쓰임, 범위는 `config.js`의 `look`)와 **집중**(글만 남김. `ctx.full`로 왼쪽 메뉴까지 숨기고 Esc로 돌아옴)
 - 글과 세계가 이어지는 곳: 글 속의 이름에 점선(CSS Custom Highlight라 글 내용에는 남지 않음) → 누르면 오른쪽에 그 생각. 글에서 고른 낱말 → '세계에 추가'. 세계의 메모 칸 → '나오는 글'
 - 나머지: `body.js` 본문 쓰는 칸 / `graph.js` 관계도 / `panels.js` 오른쪽 칸들 / `saver.js` 자동 저장 / `data.js` 저장소 / `text.js` 글 내용 / `export.js` 파일 만들기 / `home.js` 홈에 내주는 것 / `ui.js` 그림·작은 창
-- 저장 `ws:ideacard-1:` `list`(작품 목록. `worlds` = 세계 파일 id들), `doc:<id>`(챕터와 첨삭), `ui:<id>`(보던 자리), `old:<id>`(지난 버전 20개), `photo:<id>`(표지 사진), `study`(공부 노트), `books`(읽은 책), `bookKey`, `folders`, `goal`, `days`
+- 저장 `ws:library:` `list`(작품 목록. `worlds` = 세계 파일 id들), `doc:<id>`(챕터와 첨삭), `old:<id>`(지난 버전 20개), `study`(공부 노트), `books`(읽은 책), `folders`, `goal`, `days`. 사진은 `ws:_photo:library:<작품·책 id>`, 이 컴퓨터에만 두는 것은 `wsl:library:` `ui:<id>`(보던 자리)·`ui:cat`·`ui:_look`(글씨)·`bookKey`
 - 첨삭은 본문에 `<a href="#n-첨삭id">` 밑줄로 남고, 의견은 챕터의 `notes`에. 내보낼 때는 빠짐
 - 저장 버튼(`Ctrl+S`): 글과 세계를 바로 저장 + 지난 버전 남기기. 자동 저장은 따로 계속 됨
 
-### 세계 (`spaces/world/`, 저장 자리는 `ideacard-2`)
+### 세계 (`spaces/world/`, id는 `world`)
 
 돌려 보는 3D 마인드맵인데 보이는 모습은 수채화 그림책. 세계 내용은 **세계 파일 한곳에만** 있고 작품은 파일 id만 가짐. 그래서 같은 세계를 여러 작품에서 같이 쓸 수 있음.
 
@@ -134,7 +137,7 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 - **소설 매니지먼트**(파일의 `novel`): 켜면 세계 배경·스토리·인물·장소·개념 분류가 나옴. 꺼도 붙인 분류는 남음
 - **모양 추가:** `config.js`의 `shapes`에 한 줄 + `shapes.js`의 `SHAPES`에 같은 이름의 함수. 그림 추가: `config.js`의 `marks` + `paint.js`의 `MARKS`
 - **행성 지형:** 만들 때 양을 고르고 자리는 랜덤(`seed`), 시작한 뒤에는 못 바꿈. `land`가 없는 옛 행성은 한 번만 고를 수 있음
-- 저장 `ws:ideacard-2:` `list`, `doc:<파일 id>`, `old:<파일 id>`
+- 저장 `ws:world:` `list`, `doc:<파일 id>`, `old:<파일 id>`
 - 예전 긴 글 안의 세계(`world:<글 id>`)는 파일 `from-<글 id>`로 한 번만 옮김. 원본은 사본으로 남김
 
 ## 5. 메모와 포스트잇
@@ -149,16 +152,23 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 
 - 새 포스트잇은 **작업공간 안에서만** 붙일 수 있음. 이미 붙은 것은 어느 화면이든 그대로 보임
 - 포스트잇 **닫기** = 작은 표시로 줄이기, **떼기** = 끌어서 아래에 나오는 휴지통에 놓으면 삭제(잠깐 되돌리기). 팝업에서는 제목·위치·시간만 보이고, 화살표를 누르면 붙어 있는 화면으로 감
-- 예전 저장 방식에서 옮기기는 `memo-data.js`의 `ready`가 처음 한 번만 함 (첫 줄 → 제목). 2026-12-10까지 붙인 포스트잇은 지웠고 사본은 `ws:memo:stickiesOld`
-- 예전 메모장(`ws:space1:*`)의 원본 키는 남겨 둠 → `space1`을 새 공간 id로 다시 쓰지 않기
+- 예전 메모장(`space1`)과 예전 메모 형식은 `migrate.js`가 지금 형식으로 옮기고 원본은 정리함 → `space1`을 새 공간 id로 다시 쓰지 않기
 
 ## 6. 저장소
 
-키 = `ws:<이름>:<key>`, 값 = JSON. `store` 함수는 전부 async라 나중에 `store.supabase.js`로 바꿔도 다른 코드는 그대로.
-```
-kv( user_id, space, key, value jsonb, updated_at )   기본키 = (user_id, space, key), 본인 행만 읽기·쓰기
-```
-용량 한도 약 5MB. 사진은 긴 쪽 1000px로 줄여서 저장(약 5장).
+값 = JSON. `store` 함수는 전부 async라 나중에 서버 저장소로 바꿔도 다른 코드는 그대로. 저장 자리는 세 가지:
+
+| 앞부분 | 무엇 | 백업 | 서버 (나중에) |
+|---|---|---|---|
+| `ws:<이름>:<key>` | 내 자료: 글, 세계, 책, 메모, 공부 노트, 프로필, 테마 | 들어감 | 올림 |
+| `ws:_photo:<이름>:<id>` | 내 사진 (표지 사진) | 들어감 | 사진 보관함으로 |
+| `wsl:<이름>:<key>` | 이 컴퓨터에만: 날씨·뉴스·환율(`_net`), 화면 상태(`ui:`), 카카오 키, 마지막 백업 때, 정리한 옛 자료(`_core:oldData`) | 빠짐 | 안 올림 |
+
+- `ws:_core:version` = 자료 형식 번호 (지금 2). 형식을 바꿀 때는 `migrate.js`의 `VERSION`을 올리고 단계를 하나 더함. 예전 형식의 백업을 불러와도 켤 때 맞춰짐
+- 목록 안의 항목은 고친 때를 가짐 (작품·세계 `at`, 책 `edited`, 메모·공부 노트 `at`). 두 컴퓨터에서 고쳤을 때 새것을 고르려고
+- 아직 사진이 다른 자료 안에 들어 있는 곳: 프로필 사진(`_core:profile`), 홈 정보 칸의 사진 카드(`_core:card:<id>`)
+- 서버 저장 모양(예정): `kv( user_id, key, value jsonb, updated_at )`, 기본키 = (user_id, key), 본인 행만 읽기·쓰기. 사진은 사진 보관함
+- 용량 한도 약 5MB. 사진은 긴 쪽 1000px로 줄여서 저장(약 5장)
 
 ## 7. 다음에 할 것
 

@@ -10,7 +10,7 @@ let leave = null, turn = Promise.resolve();
 export async function mount(root, ctx) {
   ctx.loadCss(new URL('./style.css', import.meta.url));
   const app = Object.assign(Object.create(ctx), createUI(ctx, root));      // ctx에 이 앱의 창(ask, sure, toast)을 덧씌움
-  const data = createData(ctx.store);
+  const data = createData(ctx);
   app.worlds = await ctx.borrow('world');      // 세계를 다루는 도구 (없으면 null)
   try { if (app.worlds) await data.moveWorlds(app.worlds); } catch (e) { console.warn('세계 옮기기를 다음에 다시 함', e); }
 

@@ -12,10 +12,12 @@ import { startTheme } from './theme.js';
 import { mountStickies, setHere } from './stickies.js';
 import { closePanel } from './memo-panel.js';
 import { startInstall } from './install.js';
+import { migrate } from './migrate.js';
 
 // 메뉴 id → 화면 그리기. 돌려준 함수는 나갈 때 실행
 const pages = { home: renderHome, profile: renderProfile, settings: renderSettings };
 
+migrate();          // 저장 형식부터 맞추고 시작
 startInstall();
 await startTheme();
 applyFont(await currentFont());

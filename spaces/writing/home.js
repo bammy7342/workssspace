@@ -3,7 +3,7 @@ import { config } from './config.js';
 import { createData, nameOf, num } from './data.js';
 
 export async function home(ctx) {
-  const data = createData(ctx.store), lib = await ctx.borrow('world');
+  const data = createData(ctx), lib = await ctx.borrow('world');
   if (lib) { await data.moveWorlds(lib); await data.gather(lib); }
   const all = await data.list(), files = lib ? await lib.list() : [], fileOf = p => files.find(f => p.worlds?.includes(f.id));
   const at = p => Math.max(p.at, ...files.filter(f => p.worlds?.includes(f.id)).map(f => f.at));
