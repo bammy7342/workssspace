@@ -7,6 +7,7 @@
 import { config } from './config.js';
 import { state, client, onAuth, signOut, call, hasServer } from './server.js';
 import { sure, toast } from './dom.js';
+import { photosLeft, flushPhotos, adoptPhotos, setPhotoOwner } from './photosync.js';
 
 const ls = localStorage;
 const read = (k, def) => { try { return JSON.parse(ls.getItem(k)) ?? def; } catch { return def; } };
@@ -92,31 +93,37 @@ const changed = rows => rows.filter(r => syncable(r.key) && !same(r.key, r.delet
 
 // ── 처음 로그인한 컴퓨터 ──
 const PREFS = ['ws:_core:version', 'ws:_core:info', 'ws:_core:theme', 'ws:_core:accent', 'ws:_core:font', 'ws:memo:folders'];
-const hasWork = () => mine().some(k => !PREFS.includes(k) && !['[]', '{}', 'null', '""'].includes(ls.getItem(k)));
+// 이 컴퓨터에 쓴 것이 있는지 (사진도 포함)
+const hasWork = () => Object.keys(ls).some(k => k.startsWith('ws:_photo:')) || mine().some(k => !PREFS.includes(k) && !['[]', '{}', 'null', '""'].includes(ls.getItem(k)));
 const backup = async tag => (await import('./backup.js')).saveBackup(tag);
-// 이 컴퓨터의 내 자료를 지움. 사진은 서버에 없으므로 같은 사람일 때는 남김
-function clearLocal(keepPhotos) {
-  Object.keys(ls).filter(k => k.startsWith('ws:') && !(keepPhotos && k.startsWith('ws:_photo:'))).forEach(k => ls.removeItem(k));
-  ls.removeItem('wsl:_sync:dirty');
+// 이 컴퓨터의 내 자료를 사진까지 모두 지움 (사진은 서버 보관함에서 다시 받음)
+function clearLocal() {
+  Object.keys(ls).filter(k => k.startsWith('ws:')).forEach(k => ls.removeItem(k));
+  ['wsl:_sync:dirty', 'wsl:_photo:dirty', 'wsl:_photo:user'].forEach(k => ls.removeItem(k));
 }
+// 이 계정으로 이 컴퓨터에서 처음 맞출 때. 이 컴퓨터의 자료(글·기록·사진)는 로그인 전에 쓴 것
+//   서버가 비어 있으면 올릴지 묻고(올리면 사진도 이 계정 것으로), 서버에 자료가 있으면 이 컴퓨터 것은 백업 파일로 남기고 서버 것으로
 async function firstTime(u) {
-  const remote = await pull(null), again = meta().last === u.id;
+  const remote = await pull(null);
   if (!remote.length) {
     // 서버가 비어 있음: 이 컴퓨터의 자료를 내 계정에 올릴지
     if (hasWork() && !await sure('이 컴퓨터의 자료를 내 계정에 올릴까요?', '지금 이 컴퓨터에 있는 글과 책 기록을 내 계정에 올려요. 다른 사람의 자료라면 취소를 눌러 주세요. 그러면 올리지 않고, 파일로 저장해 둔 뒤 이 컴퓨터에서 지워요.', '올리기')) {
       await backup('로그인전');
-      clearLocal(false);
+      clearLocal();
+      setPhotoOwner(u.id);
       setMeta({ user: u.id, last: u.id, pulled: null });
       return true;
     }
     touchAll(mine());
+    adoptPhotos(u.id);
     setMeta({ user: u.id, last: u.id, pulled: null });
     await push();
     return false;
   }
   // 서버에 자료가 있음: 서버 것으로 바꿈. 이 컴퓨터에 쓴 것이 있으면 파일로 먼저 저장
   if (hasWork()) await backup('로그인전');
-  clearLocal(again);
+  clearLocal();
+  setPhotoOwner(u.id);
   setMeta({ user: u.id, last: u.id, pulled: null });
   apply(remote.filter(r => !r.deleted));
   return true;
@@ -168,17 +175,27 @@ function watch() {
 onAuth(s => { if (!s.user) status = { at: 0, error: '' }; tell(); });
 
 // ── 로그아웃, 탈퇴 ──
+// 사진까지 지우므로 순서가 중요: 글·사진을 다 올려 보고 → 못 올린 게 있으면 백업 파일을 만들고 사용자가 저장을 확인해야 → 그때 지움
+// 확인을 못 받으면 아무것도 지우지 않고 로그인한 그대로 둠
 export async function logOut() {
   await push();
-  if (Object.keys(dirty()).length) await backup('로그아웃전');      // 못 올린 것이 있으면 파일로라도 남김
-  clearLocal(true);
+  const photosDone = await flushPhotos();
+  if (Object.keys(dirty()).length || !photosDone) {
+    try { await backup('로그아웃전'); } catch (e) { console.warn(e); toast('백업 파일을 만들지 못해서 로그아웃하지 않았어요'); return false; }
+    const n = photosLeft(), what = [Object.keys(dirty()).length ? '글·기록' : '', n ? `사진 ${n}장` : ''].filter(Boolean).join('과 ');
+    if (!await sure('백업 파일이 저장됐나요?', `서버에 아직 못 올린 ${what}이 있어서 백업 파일을 만들었어요. 다운로드 폴더에 파일이 생겼는지 확인한 뒤 눌러 주세요. 로그아웃하면 이 컴퓨터의 자료를 지워요.`, '저장됐어요, 로그아웃')) {
+      toast('로그아웃하지 않았어요. 인터넷이 되면 다시 올려요');
+      return false;
+    }
+  }
+  clearLocal();
   setMeta({ user: null, pulled: null });
   await signOut();
   location.reload();
 }
 export async function deleteMe() {
   await call('delete-me', {});
-  clearLocal(false);
+  clearLocal();
   write('wsl:_sync', {});
   await signOut();
   location.reload();

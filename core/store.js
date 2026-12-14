@@ -2,17 +2,18 @@
 // 공간 코드는 이 파일만 알면 되고, 서버가 있든 없든 똑같이 동작
 import * as local from './store.local.js';
 import { touched, touchAll } from './sync.js';
+import { photoTouched } from './photosync.js';
 
 export const { SYNC, LOCAL, dump } = local;
 
 export function createStore(ns, opt = {}) {
   const s = local.createStore(ns, opt);
   if (opt.local) return s;
-  const pre = `${SYNC}${ns}:`;
+  const pre = `${SYNC}${ns}:`, mark = ns.startsWith('_photo:') ? photoTouched : touched;      // 사진은 photosync.js가 따로 올림
   return {
     ...s,
-    async set(key, val) { await s.set(key, val); touched(pre + key); },
-    async del(key) { await s.del(key); touched(pre + key); },
+    async set(key, val) { await s.set(key, val); mark(pre + key); },
+    async del(key) { await s.del(key); mark(pre + key); },
   };
 }
 
@@ -20,5 +21,7 @@ export function createStore(ns, opt = {}) {
 export async function replaceAll(data) {
   const before = Object.keys(localStorage).filter(k => k.startsWith(SYNC));
   await local.replaceAll(data);
-  touchAll([...new Set([...before, ...Object.keys(data)])]);
+  const all = [...new Set([...before, ...Object.keys(data)])];
+  touchAll(all);
+  all.filter(k => k.startsWith(`${SYNC}_photo:`)).forEach(photoTouched);
 }

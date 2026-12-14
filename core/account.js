@@ -31,13 +31,13 @@ export function accountCard() {
         h('p.set-note', { text: !s.allowed ? TEXT.wait : y.error || (y.left ? `서버에 올릴 것 ${y.left}개가 남아 있어요` : `서버에 저장돼 있어요${y.at ? ' · ' + when(y.at) : ''}`) }),
         s.allowed ? btn('pill-soft', '지금 맞추기', async () => { await push(); toast(syncState().error || '서버와 맞췄어요'); }) : null,
         btn('pill-soft', '로그아웃', async () => {
-          if (await sure('로그아웃할까요?', '이 컴퓨터에서 내 글과 기록을 지워요. 서버에 저장돼 있어서 다시 로그인하면 돌아와요.', '로그아웃')) await logOut();
+          if (await sure('로그아웃할까요?', '이 컴퓨터에서 내 글, 기록, 사진을 지워요. 서버에 저장돼 있어서 다시 로그인하면 돌아와요. 아직 못 올린 것이 있으면 백업 파일부터 만들어요.', '로그아웃')) await logOut();
         })));
       if (s.allowed) {
         rows.push(h('p.info-hint', { text: TEXT.photo }));
         rows.push(h('div.set-row.danger', {}, h('h3', { text: '탈퇴' }), h('p.set-note', { text: '계정과 서버의 내 자료를 모두 지워요. 되돌릴 수 없어요.' }),
           btn('pill-soft', '탈퇴하기', async () => {
-            if (!await sure('정말 탈퇴할까요?', '계정과 서버에 저장된 글, 세계, 책 기록이 모두 지워지고 되돌릴 수 없어요. 필요하면 먼저 아래 백업을 저장해 주세요.', '탈퇴')) return;
+            if (!await sure('정말 탈퇴할까요?', '계정과 서버에 저장된 글, 세계, 책 기록, 사진이 모두 지워지고 되돌릴 수 없어요. 필요하면 먼저 아래 백업을 저장해 주세요.', '탈퇴')) return;
             try { await deleteMe(); } catch { toast('탈퇴하지 못했어요. 잠시 뒤에 다시 해 주세요'); }
           })));
       }

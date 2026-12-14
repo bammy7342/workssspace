@@ -22,6 +22,9 @@ export const config = {
     lib: 'https://esm.sh/@supabase/supabase-js@2.120.0',     // 서버와 이야기하는 도구 (설치 없이 받아 씀)
     every: 5,                            // 몇 분마다 다른 컴퓨터에서 바꾼 것이 있는지 볼지
   },
+  // 사진: 서버가 무료(보관함 1GB)라서 최대한 작게. WebP로 긴 쪽 max px, 화질 quality. 서버에 올릴 때도 다시 이 크기로 줄임
+  // sync = 사진을 서버 보관함(Supabase Storage의 photos)에도 올릴지. 보관함 설정은 supabase/schema.sql 맨 아래
+  photos: { max: 800, quality: .7, sync: true },
 
   // 앱 전체에서 같이 쓰는 이름. 작업공간의 이름은 core/registry.js
   names: {

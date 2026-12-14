@@ -65,3 +65,15 @@ grant select, insert, update, delete on public.kv, public.allowed, public.usage 
 
 -- ── 허락할 사람 넣기 (예) ── 이메일을 바꾸고 이 줄의 맨 앞 -- 를 지운 뒤 Run
 -- insert into public.allowed (email, note) values ('my.email@gmail.com', '나') on conflict do nothing;
+
+-- ── 사진 보관함 (2026-12-15) ──────────────────────────────
+-- photos 통: 공개 안 함. 한 장 최대 300KB, WebP·JPEG만 (앱이 보통 30~80KB로 줄여서 올림)
+-- 자리는 photos/<계정 id>/<이름>. 허락된 사람이 자기 폴더에만 넣고·보고·지울 수 있음
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('photos', 'photos', false, 307200, array['image/webp', 'image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = 307200, allowed_mime_types = array['image/webp', 'image/jpeg'];
+
+drop policy if exists "photos: my folder" on storage.objects;
+create policy "photos: my folder" on storage.objects for all to authenticated
+  using (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_allowed()))
+  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = (select auth.uid())::text and (select public.is_allowed()));
