@@ -106,7 +106,7 @@ export async function createBooks(app, data, tabs) {
 
   // ── 책 하나. 고치는 대로 저장 ──
   async function open(b) {
-    const save = () => data.saveBook(b);
+    const mark = app.savedMark(), save = () => mark.wait(() => data.saveBook(b));      // 고칠 때마다 바로 저장하고 '저장됨' 표시
     const todo = await app.choose('.w-bookcard', b.title, end => {
       const pic = h('div'), states = h('div.w-chips', { role: 'group', 'aria-label': '읽은 상태' }), rate = h('div.w-rate', { role: 'group', 'aria-label': '별점' });
       const { days } = config.books;
@@ -141,7 +141,7 @@ export async function createBooks(app, data, tabs) {
       }, { max: 600, ratio: 2 / 3 }) });
       return [h('div.w-bookside', {}, pic, photo), h('div.w-bookinfo', {}, name, h('small', { text: [b.by, b.publisher].filter(Boolean).join(' · ') }), states, vols, runs, dayRow, startRow, rate,
         field('note', '느낌', '한 줄이라도 좋아요'), field('lines', '기억에 남는 문장', '옮겨 적고 싶은 문장'),
-        h('div.w-buttons', {}, h('button.w-btn.w-danger', { text: '이 책 빼기', onclick: () => end('drop') }), h('i.w-push'), h('button.w-btn.main', { text: '다 됐어요', onclick: () => end(null) })))];
+        h('div.w-buttons', {}, h('button.w-btn.w-danger', { text: '이 책 빼기', onclick: () => end('drop') }), h('i.w-push'), mark.el, h('button.w-btn.main', { text: '다 됐어요', onclick: () => end(null) })))];
     });
     if (todo === 'drop') {
       const undo = await data.dropBook(b.id);

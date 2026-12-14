@@ -6,7 +6,7 @@
 const basic = { kind: 'basic', soon: true, load: () => import('../spaces/_basic/space.js') };
 export const spaces = [
   { id: 'library', title: '서재', icon: 'book', kind: 'writing', load: () => import('../spaces/writing/space.js'), home: () => import('../spaces/writing/home.js'), days: () => import('../spaces/writing/days.js') },
-  { id: 'shop', title: '가게', icon: 'cart', ...basic },
+  { id: 'shop', title: '가게', icon: 'cart', kind: 'shop', load: () => import('../spaces/shop/space.js') },
   { id: 'market', title: '시장', icon: 'pie', ...basic },
   { id: 'world', title: '세계', kind: 'world', hidden: true, share: () => import('../spaces/world/share.js') },
 ];

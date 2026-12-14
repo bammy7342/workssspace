@@ -31,14 +31,14 @@ export async function createStudy(app, data) {
   }
 
   function edit(old) {
-    const note = { id: uid(), ...old }, keep = () => data.saveStudy(note);
+    const mark = app.savedMark(), note = { id: uid(), ...old }, keep = () => mark.wait(() => data.saveStudy(note));      // 칠 때마다 저장하고 '저장됨' 표시
     const title = h('input.w-studytitle', { placeholder: '무엇을 알아봤나요?', 'aria-label': '제목', maxlength: 80 }), text = h('textarea.w-studytext', { placeholder: '알게 된 것을 적어요', 'aria-label': '내용' });
     const link = h('input.w-input', { placeholder: '참고한 주소 (없어도 돼요)', 'aria-label': '참고한 주소', maxlength: 600 });
     const open = h('a.w-btn', { target: '_blank', rel: 'noopener noreferrer', text: '열기' });
     const drawLink = () => { const u = linkOf(note.link.trim()); open.hidden = !u; if (u) open.href = u.href; };
     for (const [k, box] of [['title', title], ['text', text], ['link', link]]) { box.value = note[k]; box.addEventListener('input', () => { note[k] = box.value; drawLink(); keep(); }); }
     drawLink();
-    el.replaceChildren(h('header.w-studybar', {}, app.tool('back', '공부로 돌아가기', list), h('i.w-push'),
+    el.replaceChildren(h('header.w-studybar', {}, app.tool('back', '공부로 돌아가기', list), h('i.w-push'), mark.el,
       old.id ? app.tool('trash', '노트 지우기', async () => {
         await data.dropStudy(note.id); await list();
         app.toast('노트를 지웠어요', '되돌리기', async () => { await data.saveStudy(note, note.at); if (el.isConnected) list(); });

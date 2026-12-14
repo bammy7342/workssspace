@@ -2,6 +2,12 @@
 import { config } from './config.js';
 import { createData, nameOf, num } from './data.js';
 
+// 새로 만들기 버튼. 자료를 읽지 않아서 서버 준비를 기다리지 않고 홈에 먼저 보임
+export async function quick(ctx) {
+  const world = await ctx.canBorrow('world');      // 세계 공간 코드는 불러오지 않음 (홈이 빨리 뜨게)
+  return [{ name: '새 글', note: '긴 글, 짧은 글, 정리', icon: 'memo', path: 'new' }, ...(world ? [{ name: '새 세계', note: '행성, 지구, 뇌', icon: 'globe', path: 'new-world' }] : [])];
+}
+
 export async function home(ctx) {
   const data = createData(ctx), lib = await ctx.borrow('world');
   if (lib) { await data.moveWorlds(lib); await data.gather(lib); }
@@ -13,7 +19,7 @@ export async function home(ctx) {
   return {
     recent: all.map(p => ({ title: title(p), note: note(p), at: at(p), path: p.id })),
     draft: draft && { title: nameOf(draft), text: draft.peek.slice(-60) || '아직 내용이 없어요. 첫 문장을 적어 보세요.', path: draft.id },
-    quick: [{ name: '새 글', note: '긴 글, 짧은 글, 정리', icon: 'memo', path: 'new' }, ...(lib ? [{ name: '새 세계', note: '행성, 지구, 뇌', icon: 'globe', path: 'new-world' }] : [])],
+    quick: await quick(ctx),
     numbers: [{ name: '글', value: num(all.length) }, { name: '지금까지 쓴 글자', value: num(all.reduce((n, p) => n + p.chars, 0)) },
       { name: '세계 속 생각', value: num(files.reduce((n, f) => n + f.count, 0)) }, { name: '글을 쓴 날', value: num(Object.values(await data.days()).filter(Boolean).length) }],
   };

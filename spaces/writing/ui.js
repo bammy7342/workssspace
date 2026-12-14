@@ -87,6 +87,19 @@ export function createUI(ctx, root) {
     layer.append(el);
     setTimeout(() => el.remove(), 5000);
   }
-  return { ic, tool, ask, choose, sure, toast, layer };
+  // 자동 저장 표시 (글 쓰는 화면의 '저장됨'과 같은 모양). wait(저장하는 일) → 끝나면 '저장됨', 실패하면 '저장하지 못했어요'
+  // 빨리 여러 번 저장하면 마지막 것의 결과만 보여 줌
+  const savedMark = () => {
+    const el = h('small.w-savestate', { 'aria-live': 'polite' });
+    let n = 0;
+    const wait = job => {
+      const me = ++n;
+      el.textContent = ''; el.classList.remove('bad');
+      return Promise.resolve().then(job).then(() => { if (me === n) el.textContent = '저장됨'; },
+        e => { console.warn(e); if (me === n) { el.textContent = '저장하지 못했어요'; el.classList.add('bad'); } });
+    };
+    return { el, wait };
+  };
+  return { ic, tool, ask, choose, sure, toast, layer, savedMark };
 }
 

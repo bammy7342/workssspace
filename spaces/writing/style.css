@@ -428,3 +428,9 @@
 .space-writing .w-diarystate { color: var(--w-dim); font-size: 12px; }
 .space-writing .w-diarybody { display: flex; flex: 1; flex-direction: column; width: min(100%, var(--w-wide)); margin: 0 auto; }
 .space-writing .w-diarybody .w-body.w-none::before { content: attr(data-hint); }
+
+/* 자동 저장 표시 (ui.js savedMark): 책 정보, 공부 노트 */
+.space-writing .w-savestate { color: var(--w-dim); font-size: 12px; white-space: nowrap; }
+.space-writing .w-savestate.bad { color: var(--w-red); }
+.space-writing :is(.w-studybar, .w-buttons) .w-savestate { align-self: center; margin-right: 6px; }
+.space-writing .w-idea .icon { width: 16px; height: 16px; color: var(--main-text); }

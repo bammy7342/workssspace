@@ -344,3 +344,10 @@ a.cal-row:hover { background: var(--press); }
 .toast button { border: 0; border-radius: 99px; padding: 10px 12px; background: none; color: var(--on-ink); text-decoration: underline; text-underline-offset: 3px; font-size: 15px; font-weight: 700; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } }
+
+/* 홈의 '브레인스토밍' 작은 버튼 (core/idea.js) */
+.idea-open { position: relative; z-index: 1; align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; height: 34px; margin-top: calc(1.4 * var(--u)); padding: 0 15px 0 11px; border: 0; border-radius: 17px; background: var(--card); color: var(--ink); font-weight: 600; font-size: 13px; box-shadow: 0 1px 3px var(--line); transition: translate .15s; }
+.idea-open:hover { translate: 0 -1px; }
+.idea-open .icon { width: 16px; height: 16px; color: var(--main-text); }
+.view-wait { margin: 0; padding: 48px; color: var(--dim); font-size: 13.5px; }   /* 켤 때 서버 준비를 기다리는 동안 */
+.home-wait { margin: 0; color: var(--dim); font-size: 13px; }   /* 홈의 칸이 자료를 기다리는 동안 */

@@ -38,7 +38,16 @@ export async function renderList(root, app, data, make) {
   const search = h('input', { placeholder: '글 찾기', title: '글 내용까지 찾아요', 'aria-label': '글 찾기', type: 'search' });
   // 글 속까지 찾으려고 처음 찾을 때 내용을 한 번 읽어 둠
   const readAll = async () => { const t = {}; for (const p of all) t[p.id] = (await data.doc(p.id)).map(x => x.title + ' ' + toText(x.html)).join(' ').toLowerCase(); texts = t; };
-  search.addEventListener('input', async () => { word = search.value.trim().toLowerCase(); if (word && !texts) await readAll(); draw(); });
+  // 치는 동안은 기다렸다가 멈추면 찾음 (config.searchWait). 글 내용 읽기는 한 번만 (빨리 쳐도 겹쳐 읽지 않게)
+  let wait = 0, reading = null;
+  search.addEventListener('input', () => {
+    clearTimeout(wait);
+    wait = setTimeout(async () => {
+      word = search.value.trim().toLowerCase();
+      if (word && !texts) await (reading ??= readAll().finally(() => { reading = null; }));
+      if (shelf.isConnected) draw();
+    }, config.searchWait);
+  });
 
   // ── 새 작품 ──
   async function create(first) {
@@ -162,7 +171,7 @@ export async function renderList(root, app, data, make) {
   root.replaceChildren(h('div.w-library', {}, h('div.w-shelfpage', {},
     h('header', {}, h('div', {}, tabs, h('small', {}, total)), await goalButton(app, data),
       h('label.w-search', {}, ic('search'), search), h('button.w-btn.main.w-big', { onclick: () => create() }, ic('plus'), h('span', { text: '새 글' }))),
-    hero, h('div.w-filters', {}, kinds, chips), shelf), await createStudy(app, data)));
+    hero, h('div.w-filters', {}, kinds, chips, h('span.w-push'), app.h('button.w-btn.w-quiet.w-idea', { icon: 'leaf', title: '생각을 가지로 펼치기 (공용 도구, 서재 이름표가 붙어요)', onclick: () => app.idea.start() }, h('span', { text: app.names.idea }))), shelf), await createStudy(app, data)));
   if (make) create(make);
   return () => {};
 }

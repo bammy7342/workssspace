@@ -33,6 +33,7 @@ export const config = {
     control: '컨트롤 센터',  // 점 네 개 버튼을 누르면 나오는 팝업
     sticky: '포스트잇',   // 화면에 붙이는 메모
     info:   '오늘',       // 홈 오른쪽의 정보 칸
+    idea:   '브레인스토밍',  // 생각을 가지로 펼치는 공용 도구 (#/idea). 홈·서재·가게에서 시작
   },
 
   // 왼쪽 메뉴에서 작업공간 말고 나머지. id는 주소(#/id)에 쓰임. icon은 core/icons.js. side = 아래쪽 '나' 묶음
@@ -76,6 +77,16 @@ export const config = {
   },
   // 환율에 보이는 돈 [기호, 이름, 몇 단위로]
   money: [['USD', '미국 달러', 1], ['JPY', '일본 엔', 100], ['EUR', '유로', 1], ['CNY', '중국 위안', 1]],
+
+  // 브레인스토밍 (core/idea.js). 위에서 아래로 뻗는 트리
+  idea: {
+    saveWait: 600,        // 고치고 몇 ms 뒤에 저장할지
+    undo: 100,            // 되돌리기를 몇 번까지 기억할지
+    typingGap: 1200,      // 이 시간 안에 이어서 친 글자는 되돌리기 한 번으로
+    card: [200, 74],      // 카드 너비·높이 (px, 확대 100%일 때)
+    gap: [26, 64],        // 카드 사이 가로·세로 간격
+    zoom: [.3, 2],        // 가장 작게·크게
+  },
 };
 
 export const menuName = id => config.menu.find(m => m.id === id)?.label ?? id;

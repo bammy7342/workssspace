@@ -54,13 +54,15 @@ core/                 메인. 공간의 내부는 모름
   topics.js           메뉴에 나오는 공간
   photo.js            내 사진 고르기. config.photos 크기(WebP, 긴 쪽 800px, 화질 70%)로 줄임
   photosync.js        사진을 서버 보관함(Supabase Storage의 photos)과 맞추기
+  idea.js, idea-data.js, idea.css   공용 도구 브레인스토밍 (작업공간 아님). 위에서 아래로 뻗는 가지 트리, 오른쪽 자세히 칸, 미니맵·확대. 저장 `ws:_idea:` `list`, `tree:<id>` (가지는 parentId로 이어진 평평한 목록), 보던 자리 `wsl:_idea:view:<id>`, 목록 칸 `wsl:_idea:filter`. 공간은 `ctx.idea.start()`로 시작(어디서 시작했는지 이름표 from이 붙음)
   ctx.js              공간에 빌려주는 기능
   store.js            저장소: store.local.js에 저장하고, 고친 것을 sync.js에 알림
   dom.js, icons.js    화면 만들기 도우미
 spaces/
   writing/            서재 (글, 세계, 읽은 책)
+  shop/               가게 (매뉴얼. 정산·장사 흐름은 칸만)
   world/              세계를 다루는 도구. 혼자 열리는 화면은 없고 작품이 빌려 씀
-  _basic/             '준비 중' 화면 (가게, 시장)
+  _basic/             '준비 중' 화면 (시장)
   _template/          새 공간을 만들 때 복사하는 빈 틀
 assets/fonts, assets/logo.svg (흰 그림, 바탕은 포인트 색), assets/app-*.png (앱·탭 아이콘, 주황 바탕)
 ```
@@ -74,10 +76,14 @@ assets/fonts, assets/logo.svg (흰 그림, 바탕은 포인트 색), assets/app-
 |---|---|
 | `#/home` (또는 빈 주소, 모르는 주소) | 홈 |
 | `#/profile` `#/settings` | 프로필, 설정 |
+| `#/idea` | 브레인스토밍 목록 (홈 위쪽 버튼, 서재 쓰는 글의 폴더 줄, 가게 매뉴얼 목록에서 시작) |
+| `#/idea/<id>` | 브레인스토밍 하나 (왼쪽 메뉴가 좁아짐) |
 | `#/s/library` | 서재 첫 화면(책장) |
 | `#/s/library/<작품 id>` | 작품 하나. 뒤에 `/<세계 파일 id>`가 붙으면 그 세계부터 |
 | `#/s/library/new` `new-world` | 책장에서 새로 만들기 창을 바로 엶 |
-| `#/s/shop` `#/s/market` | 가게, 시장 (준비 중) |
+| `#/s/shop` | 가게 첫 화면(위쪽 '매뉴얼 | 정산 | 장사 흐름', 고른 칸은 `wsl:shop:tab`) |
+| `#/s/shop/m/<매뉴얼 id>` | 매뉴얼 하나 편집 |
+| `#/s/market` | 시장 (준비 중) |
 
 공간 id는 저장 자리 이름과 같음 (`library`, `world`, `shop`, `market`). 화면 이름(서재 등)은 바꿔도 되지만 id를 바꾸면 `migrate.js`에서 옮겨야 함. 예전 id(`ideacard-N`)의 주소는 `router.js`가 새 주소로 바꿔 줌 (`registry.js`의 `oldIds`).
 
@@ -104,6 +110,7 @@ ctx.server.ready()  await ctx.server.call(이름, 내용)   서버 함수 (로�
 await ctx.memos.list() / list({ all: true }) / add({ title, text })
 ctx.memos.open(id)  ctx.memos.onChange(fn)
 await ctx.borrow(종류)                             다른 공간이 빌려주는 것 (registry의 share). 없으면 null
+await ctx.canBorrow(종류)                          빌려줄 공간이 있는지만 (그 공간 코드는 안 불러옴. 홈의 새로 만들기 버튼처럼 빨라야 할 때)
 ctx.pickPhoto(onPick, { max, ratio })              내 사진 고르기 (줄인 사진을 돌려줌)
 ctx.full(true / false)                             왼쪽 메뉴와 포스트잇을 숨기고 넓게
 ctx.h(...)  ctx.toast(글, 버튼, 함수)  ctx.fonts  ctx.fontsCss
@@ -177,6 +184,24 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 - 아직 사진이 다른 자료 안에 들어 있는 곳: 프로필 사진(`_core:profile`), 홈 정보 칸의 사진 카드(`_core:card:<id>`)
 - 용량 한도 약 5MB. 사진은 WebP로 긴 쪽 800px·화질 70%로 줄여서 저장 (보통 한 장 30~80KB, config.photos)
 
+### 가게 (`spaces/shop/`, id는 `shop`)
+
+그냥 JS. 지금은 **매뉴얼**만. 정산·장사 흐름은 위쪽 칸과 '준비 중' 안내만. 스펙차트(규격표, 재료표)도 같은 매뉴얼 틀로 만듦.
+
+- `space.js` 첫 화면: 위쪽 칸, 매뉴얼 표지(이름 바꾸기·복사본·지우기와 되돌리기), 새 매뉴얼, 예시 보기
+- `manual.js` 매뉴얼 편집: 위쪽(이름·저장됨·되돌리기·찾기·인쇄) / 표 도구 줄(묶음 상자 4개: 줄 / 칸(합치기 포함) / 줄 색 / 표, 오른쪽 끝에 조작법 버튼 = 누르면 단축키 안내 창) / 왼쪽 페이지 목록(위아래·복사본·지우기·더하기) / 가운데 가로 페이지(제목·버전, 표들, 맨 아래 한 줄)
+  - 칸은 눌러서 바로 씀 (`contenteditable="plaintext-only"`, 글자만). Tab 다음 칸(끝이면 새 줄), Enter 아래 칸(끝이면 새 줄), Shift+Enter 칸 안 줄 바꿈, ↑↓ 위아래 칸, Alt+화살표 줄·칸 옮기기, Ctrl+Enter 줄 더하기
+  - 엑셀에서 복사한 여러 칸을 붙여 넣으면 고른 칸부터 채우고 모자란 줄·칸을 늘림. '표 복사'는 엑셀에 붙일 수 있는 글(탭 나눔)로
+  - 되돌리기: 매뉴얼 전체를 통째로 기억(`config.manual.undo`번). 이어서 친 글자는 한 번으로 묶음. Ctrl+Z / Ctrl+Y(Ctrl+Shift+Z). 표·페이지 지우기, 붙여 넣기는 알림에도 '되돌리기'
+  - 찾기(Ctrl+F): 모든 페이지의 제목·표 이름·칸. 목록에서 누르거나 Enter로 다음, Esc로 닫기. 걸린 칸은 밑줄
+  - 자동 저장은 고치고 0.6초 뒤 (`config.manual.saveWait`), 목록으로 나갈 때 바로. Ctrl+S도
+  - 한 줄에 놓을 표 개수(1~4)는 페이지마다. '넓게'를 켠 표는 한 줄 전체
+- `print.js` 인쇄·PDF(Ctrl+P): A4 가로 한 장에 페이지 하나, '이 페이지만 / 매뉴얼 전체'. 인쇄 창에서 'PDF로 저장'. 색은 지금 포인트 색, 종이는 늘 밝게
+- `config.js` 위쪽 칸, 표 틀(규격표·재료표·빈 표), 줄 색, 예시 매뉴얼(전부 지어낸 내용). `data.js` 저장소와 자료 바로잡기(`fix`)
+- 색: 표 제목 줄은 포인트 색, 이름표 줄은 포인트 색 30%, '강조' 줄은 11%, '옅은 강조'는 회색. 노란색 안 씀
+- 저장 `ws:shop:` `manuals`(목록), `manual:<id>`(매뉴얼 하나: 페이지 → 표 → 줄. 줄의 `m` = 그 칸부터 끝까지 합침, `mark` = 줄 색). 이 컴퓨터에만 `wsl:shop:` `tab`, `page:<id>`(보던 페이지)
+- 진짜 가게 자료(레시피, 수량)는 코드·깃허브에 넣지 않음. 사용자 계정(이 컴퓨터와 서버)에만
+
 ## 7. 서버 (Supabase)
 
 `core/config.js`의 `server`에 주소와 공개 키만 적음 (비어 있으면 서버 없이 이 컴퓨터에만). 비밀 키(service_role / secret)와 카카오 키는 Supabase 안에만 두고 코드에 절대 넣지 않음.
@@ -192,4 +217,4 @@ await ctx.ask(제목, { value, hint, ok })  await ctx.sure(제목, 설명, 확�
 
 ## 8. 다음에 할 것
 
-사진도 서버에, 그다음 가게와 시장. 정산 파일 같은 것은 공개 저장소(GitHub)에 절대 올리지 않기. 프로필은 나중에 "나의 생각의 지도"로 키움
+가게의 나머지(메뉴 사진, 정산, 마케팅 사진, 장사 흐름), 그다음 시장. 정산 파일 같은 것은 공개 저장소(GitHub)에 절대 올리지 않기. 프로필은 나중에 "나의 생각의 지도"로 키움

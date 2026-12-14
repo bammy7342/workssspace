@@ -3,6 +3,7 @@ export const config = {
   pieces: '쓰는 글', // 서재 첫 화면의 '읽은 책 | 쓰는 글'. 화면에서는 작품을 모두 '글'이라고 부름 (코드에서는 piece). 공간 이름(서재)은 core/registry.js
   first: 'books',     // 서재에 들어가면 먼저 보이는 것: 'books' 읽은 책 / 'pieces' 쓰는 글 / 'diary' 일기
   tabs: ['books', 'pieces', 'diary'],      // 서재 위쪽 칸의 순서
+  searchWait: 200,   // 글 찾기: 치기를 멈추고 몇 ms 뒤에 찾을지
   // 일기: 날짜 하나에 하나. 홈 달력에도 나옴
   diary: { title: '일기', empty: '오늘 있었던 일을 한 줄이라도 적어 보세요.', none: '이날은 일기가 없어요. 지금 적어도 돼요.' },
   goal: 500,          // 처음 하루 목표 (글자)
