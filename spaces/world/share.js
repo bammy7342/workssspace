@@ -1,9 +1,9 @@
 // 다른 공간(작품)에 빌려주는 것. 세계는 혼자 열리는 화면이 없고 늘 작품 안에서 열림. 다른 공간은 이 폴더를 모르고 ctx.borrow('world')로만 받음
 import { config } from './config.js';
 import { createData } from './data.js';
-import { openDoc } from './doc.js';
-import { createUI } from './ui.js';
 import { freeSpot } from './place.js';
+// 세계를 여는 코드(doc.js, ui.js)는 열 때만 불러옴. 홈은 목록만 보므로 빨리 끝남
+const ui = async () => (await import('./ui.js')).createUI;
 
 export function share(ctx) {
   const data = createData(ctx.store);
@@ -20,12 +20,12 @@ export function share(ctx) {
       const { pickLand } = await import('./land.js');
       const root = ctx.h('div'), box = ctx.h('div.space-world.wo-float', {}, root);
       layer.append(box);
-      try { return await pickLand(Object.assign(Object.create(ctx), createUI(ctx, root)), shape); } finally { box.remove(); }
+      try { const createUI = await ui(); return await pickLand(Object.assign(Object.create(ctx), createUI(ctx, root)), shape); } finally { box.remove(); }
     },
     // 글에 이은 파일은 비어 있어도 저절로 지우지 않음 (stay)
     create: ({ shape, name = '', novel = false, land }) => data.create(shape, { name, novel, stay: true, ...(land ? { land } : {}) }),
     tie: id => data.patch(id, { stay: true }),
-    open: id => openDoc(data, id),
+    open: async id => (await import('./doc.js')).openDoc(data, id),
     // 예전에 글 안에 저장하던 세계 { items, links }를 행성 파일로. 같은 id가 이미 있으면 그대로 둠
     async adopt({ id, name, at, items, links }) {
       if (await data.find(id)) return id;
@@ -41,7 +41,7 @@ export function share(ctx) {
     // el 안에 3D 화면을 엶. { go(생각 id), off() }. more = map.js의 places, onHere
     async mount(el, hold, more) {
       style();
-      const { renderMap } = await import('./map.js');
+      const { renderMap } = await import('./map.js'), createUI = await ui();
       const root = ctx.h('div.space-root'), box = ctx.h('div.space-world.wo-embed', {}, root);
       el.replaceChildren(box);
       const app = Object.assign(Object.create(ctx), createUI(ctx, root));

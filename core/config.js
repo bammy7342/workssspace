@@ -14,6 +14,9 @@ export const config = {
     { id: 'blue',   name: '파랑' },
   ],
 
+  // 시험용: 켤 때 서버 준비를 일부러 이만큼(ms) 늦춤. 홈이 먼저 뜨고 칸이 나중에 채워지는지 볼 때만. 평소에는 0 (올리기 전에 꼭 0으로)
+  testWait: 0,
+
   // 서버 (Supabase). 주소와 공개 키(publishable/anon)만 적음. 둘 다 공개돼도 괜찮음 (자료는 서버의 규칙으로 막혀 있음)
   // 비밀 키(service_role / secret)와 카카오 키는 절대 여기에 적지 않기. 비어 있으면 서버 없이 이 컴퓨터에만 저장
   server: {

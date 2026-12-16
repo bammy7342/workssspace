@@ -37,6 +37,7 @@ startInstall();
     await startSync();        // 다른 컴퓨터에서 바꾼 것을 받고, 못 올린 것을 올림
   } catch (e) { console.warn('서버 준비 중 문제', e); }
   startPhotos();              // 사진은 뒤에서 천천히 (기다리지 않음)
+  if (config.testWait) await new Promise(r => setTimeout(r, config.testWait));      // 시험용으로 일부러 늦춤 (config.testWait)
   try { await startTheme(); applyFont(await currentFont()); refreshMe(); } catch (e) { console.warn(e); }      // 받아 온 테마·글꼴·프로필로 다시 맞춤
   setReady();
 })();
