@@ -53,6 +53,15 @@ export const ideas = {
     if (i < 0) l.push(entry(t)); else l[i] = entry(t);
     await store.set('list', l);
   },
+  // 다른 곳에서 만든 트리를 그대로 넣음 (매장 앱 백업 가져오기). 같은 id가 있으면 바꿈. 고친 시간은 그대로
+  async put(t) {
+    t = fix({ ...t, id: String(t.id ?? newId()), at: Number.isFinite(t.at) ? t.at : Date.now() });
+    await store.set('tree:' + t.id, t);
+    const l = await list();
+    const i = l.findIndex(e => e.id === t.id);
+    if (i < 0) l.push(entry(t)); else l[i] = entry(t);
+    await store.set('list', l);
+  },
   async remove(id) {
     await store.del('tree:' + id);
     await store.set('list', (await list()).filter(e => e.id !== id));

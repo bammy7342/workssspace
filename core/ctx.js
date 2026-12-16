@@ -8,6 +8,7 @@ import { onTheme } from './theme.js';
 import { photoInput } from './photo.js';
 import { state as serverState, call as callServer } from './server.js';
 import { startIdea, openIdeas } from './idea.js';
+import { ideas } from './idea-data.js';
 
 // 셸이 공간에 빌려주는 것. 공간은 이것만 사용
 export function createCtx(def, path) {
@@ -45,7 +46,8 @@ export function createCtx(def, path) {
     server: { ready: () => serverState().ready, call: (name, body) => callServer(name, body) },
     toast,     // ctx.toast('알림', '되돌리기', 함수)
     // 브레인스토밍 (공용 도구). start() = 제목을 묻고 새로 만들어 엶 (시작한 곳 이름표가 이 공간으로 붙음), list() = 목록 화면
-    idea: { start: () => startIdea(id), list: () => openIdeas(id) },      // list = 이 공간에서 시작한 것만 모아 보기
+    // add(트리) = 다른 곳에서 만든 트리를 이 공간에서 시작한 것으로 넣음 (매장 앱 백업 가져오기)
+    idea: { start: () => startIdea(id), list: () => openIdeas(id), add: t => ideas.put({ ...t, from: id }) },      // list = 이 공간에서 시작한 것만 모아 보기
     fonts: fonts.map(f => ({ id: f.id, name: f.name, css: stack(f) })),     // 고를 수 있는 글꼴
     fontsCss: new URL('./fonts.css', import.meta.url).href,                // 인쇄할 때 같은 글꼴을 쓰려고
     ask,       // await ctx.ask('제목', { value, hint, ok }) → 글자 또는 null

@@ -10,6 +10,7 @@ import { moneyHome, openMonth } from './money.js';
 import { sampleMonth, SAMPLE } from './money-sample.js';
 import { createOrders, sampleOrder } from './order-data.js';
 import { orderHome, openItems, openOrder } from './order.js';
+import { importButton } from './import.js';
 
 let off = null;
 
@@ -80,6 +81,7 @@ export async function mount(root, ctx) {
       page.append(h('div.s-soon', {}, h('b', { text: def.title }), h('p', { text: def.soon })));
       return page;
     }
+    head.append(importButton(ctx, () => show('')));      // 매장 앱 백업 가져오기 (import.js)
     if (tab === 'money') {
       page.append(await moneyHome(ctx, money));
       return page;
