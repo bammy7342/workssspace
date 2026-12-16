@@ -1,5 +1,5 @@
 // 가게 공간. 위쪽 칸 '매뉴얼 | 정산 | 장사 흐름' (장사 흐름은 아직 준비 중)
-// 주소: #/s/shop = 첫 화면, #/s/shop/m/<매뉴얼 id> = 매뉴얼 하나 편집, #/s/shop/money/<YYYY-MM> = 한 달 정산, #/s/shop/money/sample = 예시 정산(저장 안 함)
+// 주소: #/s/shop = 첫 화면, #/s/shop/m/<매뉴얼 id> = 매뉴얼 하나 편집, #/s/shop/money/<YYYY-MM> = 첫 가게의 한 달 정산(다른 가게는 money/<가게 id>/<YYYY-MM>), #/s/shop/money/sample = 예시 정산(저장 안 함)
 // 바깥 기능은 ctx만 사용
 import { config } from './config.js';
 import { createData } from './data.js';
@@ -33,11 +33,14 @@ export async function mount(root, ctx) {
       root.replaceChildren(editor.el);
       return;
     }
-    const mo = /^money\/(\d{4}-\d{2}|sample)$/.exec(path || '');
+    // 정산: money/<YYYY-MM> = 첫 가게, money/<가게 id>/<YYYY-MM> = 다른 가게, money/sample = 예시
+    const mo = /^money\/(?:([\w-]+)\/)?(\d{4}-\d{2}|sample)$/.exec(path || '');
     if (mo) {
-      const doc = mo[1] === SAMPLE ? sampleMonth() : await money.get(mo[1]);
+      const sid = mo[1] || '', shops = await money.stores(), shop = shops.find(s => s.id === sid);
+      const m = money.of(sid);
+      const doc = mo[2] === SAMPLE ? sampleMonth() : shop ? await m.get(mo[2]) : null;
       if (!doc) { ctx.go(''); return; }
-      editor = await openMonth(ctx, money, doc, () => ctx.go(''));
+      editor = await openMonth(ctx, m, doc, () => ctx.go(''), shops.length > 1 && !doc.sample ? shop.name : '');
       root.replaceChildren(editor.el);
       return;
     }

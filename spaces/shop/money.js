@@ -33,56 +33,104 @@ function parts(h) {
 }
 
 // ── 가게 첫 화면의 '정산' 칸 ──
+// 주소: 첫 가게 = money/<YYYY-MM>, 다른 가게 = money/<가게 id>/<YYYY-MM>
+export const monthPath = (sid, id) => 'money/' + (sid ? sid + '/' : '') + id;
+const ALL = '*';      // '모든 가게' 보기
+
 export async function moneyHome(ctx, money) {
   const { h } = ctx;
   const P = parts(h);
   const wrap = h('div.mo-home');
   const now = new Date();
   let year = await ctx.local.get('myear', now.getFullYear());
+  let sid = await ctx.local.get('mstore', '');
 
   async function draw() {
-    const list = await money.list();
-    const docs = {};
-    for (const e of list.filter(e => e.id.startsWith(year + '-'))) docs[+e.id.slice(5)] = await money.get(e.id);
+    const shops = await money.stores();
+    if (sid !== ALL && !shops.some(s => s.id === sid) || (sid === ALL && shops.length < 2)) sid = shops[0].id;
+    const all = sid === ALL;
+    const shop = shops.find(s => s.id === sid);
+    // 이 해의 달별 자료: docs[월] = [{ shop, doc }]  (한 가게 보기면 하나뿐)
+    const docs = {}, years = new Set([now.getFullYear(), year]);
+    for (const s of all ? shops : [shop]) {
+      const m = money.of(s.id);
+      for (const e of await m.list()) {
+        years.add(+e.id.slice(0, 4));
+        if (e.id.startsWith(year + '-')) (docs[+e.id.slice(5)] ??= []).push({ shop: s, doc: await m.get(e.id) });
+      }
+    }
     const have = Object.keys(docs).map(Number);
-    let pick = (await ctx.local.get('mpick:' + year, null)) ?? have;
+    const pickKey = `mpick:${sid ? sid + ':' : ''}${year}`;
+    let pick = (await ctx.local.get(pickKey, null)) ?? have;
     pick = pick.filter(m => have.includes(m));
-    const setPick = async p => { await ctx.local.set('mpick:' + year, p); draw(); };
-    const years = [...new Set([now.getFullYear(), year, ...list.map(e => +e.id.slice(0, 4))])].sort();
+    const setPick = async p => { await ctx.local.set(pickKey, p); draw(); };
+    const yearList = [...years].sort();
+
+    // 가게 고르기 줄
+    const storeBar = h('div.mo-stores', {},
+      h('div.s-group', {}, ...shops.map(s => h('button.s-chip', { text: s.name || '이름 없는 가게', 'aria-pressed': String(s.id === sid), onclick: () => pickStore(s.id) })),
+        shops.length > 1 ? h('button.s-chip.mo-all', { text: '모든 가게', title: '모든 가게를 합쳐서 보기', 'aria-pressed': String(all), onclick: () => pickStore(ALL) }) : null),
+      h('button.s-tool', { icon: 'plus', title: '가게 더하기', 'aria-label': '가게 더하기', onclick: addStore }),
+      all ? null : h('button.s-tool', { icon: 'brush', title: '이 가게 이름 바꾸기', 'aria-label': '이 가게 이름 바꾸기', onclick: async () => {
+        const t = await ctx.ask('가게 이름', { value: shop.name, ok: '바꾸기' });
+        if (!t) return;
+        await money.renameStore(shop.id, t);
+        draw();
+      } }),
+      all || shops.length < 2 ? null : h('button.s-tool', { icon: 'trash', title: '이 가게 지우기', 'aria-label': '이 가게 지우기', onclick: async () => {
+        if (!await ctx.sure(`'${shop.name}' 지우기`, '이 가게의 모든 달 정산이 같이 지워져요.')) return;
+        const gone = await money.removeStore(shop.id);
+        sid = (await money.stores())[0].id;
+        await ctx.local.set('mstore', sid);
+        draw();
+        ctx.toast('가게를 지웠어요', '되돌리기', async () => { await money.restoreStore(gone); sid = gone.shop.id; await ctx.local.set('mstore', sid); draw(); });
+      } }));
 
     const yearBar = h('div.mo-years', {},
       h('button.s-tool', { icon: 'prev', title: '앞 해', 'aria-label': '앞 해', onclick: () => go(year - 1) }),
       h('b', { text: `${year}년` }),
       h('button.s-tool', { icon: 'next', title: '다음 해', 'aria-label': '다음 해', onclick: () => go(year + 1) }),
-      years.length > 1 ? h('div.s-group', {}, ...years.map(y => h('button.s-chip', { text: String(y), 'aria-pressed': String(y === year), onclick: () => go(y) }))) : null,
+      yearList.length > 1 ? h('div.s-group', {}, ...yearList.map(y => h('button.s-chip', { text: String(y), 'aria-pressed': String(y === year), onclick: () => go(y) }))) : null,
       h('div.s-push'),
       h('button.s-btn.quiet', { icon: 'book', title: '지어낸 숫자로 채운 예시. 저장되지 않아요', onclick: () => ctx.go('money/sample') }, h('span', { text: '예시 보기' })));
 
     const cards = h('div.mo-months');
     for (let m = 1; m <= 12; m++) {
-      const doc = docs[m];
-      if (!doc) {
-        cards.append(h('button.mo-month.none', { onclick: () => start(m) },
-          h('b', { text: `${m}월` }), h('span', { icon: 'plus' }), h('small', { text: '정산 시작' })));
+      const here = docs[m];
+      if (!here) {
+        cards.append(all
+          ? h('div.mo-month.none.off', {}, h('b', { text: `${m}월` }), h('small', { text: '정산 없음' }))
+          : h('button.mo-month.none', { onclick: () => start(m) }, h('b', { text: `${m}월` }), h('span', { icon: 'plus' }), h('small', { text: '정산 시작' })));
         continue;
       }
-      const s = monthSum(doc), on = pick.includes(m);
+      const t = combine(here.map(x => x.doc)), on = pick.includes(m);
+      const check = h('button.mo-check', { icon: 'check', title: on ? '합계에서 빼기' : '합계에 넣기', 'aria-pressed': String(on), onclick: e => {
+        e.stopPropagation(); setPick(on ? pick.filter(x => x !== m) : [...pick, m]);
+      } });
+      const money3 = h('dl', {}, h('dt', { text: '지출' }), h('dd', { text: won(t.spendAll) }), h('dt', { text: '인건비' }), h('dd', { text: won(t.labor.all) }),
+        h('dt', { text: '남은 돈' }), h('dd', { text: won(t.left) }));
+      if (all) {
+        // 모든 가게: 합친 숫자 + 가게별 순 매상(누르면 그 가게의 그 달로)
+        cards.append(h('div.mo-month.all' + (on ? '.on' : ''), {},
+          h('div.mo-mhead', {}, h('b', { text: `${m}월` }), h('small', { text: `가게 ${here.length}곳` }), check),
+          h('p.mo-big', { text: won(t.sum.net.w) }), h('small', { text: '순 매상 합계' }), money3,
+          h('div.mo-shops', {}, ...here.map(({ shop: s, doc }) => h('button', { title: `${s.name} ${m}월 정산 열기`, onclick: () => ctx.go(monthPath(s.id, doc.id)) },
+            h('span', { text: s.name || '이름 없는 가게' }), h('b', { text: won(monthSum(doc).sum.net.w) }))))));
+        continue;
+      }
+      const doc = here[0].doc, open = () => ctx.go(monthPath(sid, doc.id));
       const n = Object.values(doc.days).filter(written).length;
-      cards.append(h('div.mo-month' + (on ? '.on' : ''), { role: 'button', tabindex: '0', onclick: () => ctx.go('money/' + doc.id),
-        onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) ctx.go('money/' + doc.id); } },
-        h('div.mo-mhead', {}, h('b', { text: `${m}월` }), h('small', { text: `일보 ${n}일` }),
-          h('button.mo-check', { icon: 'check', title: on ? '합계에서 빼기' : '합계에 넣기', 'aria-pressed': String(on), onclick: e => {
-            e.stopPropagation(); setPick(on ? pick.filter(x => x !== m) : [...pick, m]);
-          } })),
-        h('p.mo-big', { text: won(s.sum.net.w) }), h('small', { text: '순 매상' }),
-        h('dl', {}, h('dt', { text: '지출' }), h('dd', { text: won(s.spendAll) }), h('dt', { text: '인건비' }), h('dd', { text: won(s.labor.all) }),
-          h('dt', { text: '남은 돈' }), h('dd', { text: won(s.left) })),
+      cards.append(h('div.mo-month' + (on ? '.on' : ''), { role: 'button', tabindex: '0', onclick: open,
+        onkeydown: e => { if (e.key === 'Enter' && e.target === e.currentTarget) open(); } },
+        h('div.mo-mhead', {}, h('b', { text: `${m}월` }), h('small', { text: `일보 ${n}일` }), check),
+        h('p.mo-big', { text: won(t.sum.net.w) }), h('small', { text: '순 매상' }), money3,
         h('button.s-tool.sm.mo-del', { icon: 'trash', title: '이 달 정산 지우기', 'aria-label': '이 달 정산 지우기', onclick: async e => {
           e.stopPropagation();
-          if (!await ctx.sure(`${year}년 ${m}월 정산 지우기`, '이 달의 일보와 월 정산이 모두 지워져요.')) return;
-          await money.remove(doc.id);
+          if (!await ctx.sure(`${shop.name} ${year}년 ${m}월 정산 지우기`, '이 달의 일보와 월 정산이 모두 지워져요.')) return;
+          const mm = money.of(sid);
+          await mm.remove(doc.id);
           draw();
-          ctx.toast('정산을 지웠어요', '되돌리기', async () => { await money.save(doc); draw(); });
+          ctx.toast('정산을 지웠어요', '되돌리기', async () => { await mm.save(doc); draw(); });
         } })));
     }
 
@@ -90,47 +138,61 @@ export async function moneyHome(ctx, money) {
     const quick = [['전체', have], ['1분기', [1, 2, 3]], ['2분기', [4, 5, 6]], ['3분기', [7, 8, 9]], ['4분기', [10, 11, 12]], ['상반기', [1, 2, 3, 4, 5, 6]], ['하반기', [7, 8, 9, 10, 11, 12]]];
     const sorted = [...pick].sort((a, b) => a - b);
     const total = h('section.mo-total');
-    const label = !sorted.length ? '고른 달이 없어요' : `${year}년 ${sorted.length === 1 ? sorted[0] + '월' : sorted.map(m => m + '월').join(' · ')} 합계`;
+    const who = all ? '모든 가게 ' : shops.length > 1 ? shop.name + ' ' : '';
+    const label = !sorted.length ? '고른 달이 없어요' : `${who}${year}년 ${sorted.map(m => m + '월').join(' · ')} 합계`;
     total.append(h('header', {}, h('h2', { text: label }), h('div.s-push'),
       h('div.s-group', {}, h('small', { text: '빨리 고르기' }), ...quick.map(([t, ms]) => h('button.s-chip', { text: t, disabled: ms.some(m => have.includes(m)) ? null : '', onclick: () => setPick(ms.filter(m => have.includes(m))) })),
         h('button.s-chip', { text: '모두 빼기', disabled: pick.length ? null : '', onclick: () => setPick([]) }))));
     if (sorted.length) {
-      const t = combine(sorted.map(m => docs[m]));
+      const t = combine(sorted.flatMap(m => docs[m].map(x => x.doc)));
       const spendRows = Object.entries(t.spend).map(([name, w]) => h('tr', {}, P.td(name), P.td(won(w), 'mo-w')));
+      // 모든 가게면 가게별 순 매상도
+      const byShop = all ? P.block('가게별', '', P.table(['가게', '순 매상', '남은 돈'], shops.map(s => {
+        const mine = combine(sorted.flatMap(m => docs[m].filter(x => x.shop.id === s.id).map(x => x.doc)));
+        return h('tr', {}, P.td(s.name || '이름 없는 가게'), P.td(won(mine.sum.net?.w), 'mo-w'), P.td(won(mine.left), 'mo-w'));
+      }), ['34%', '33%', ''])) : null;
       total.append(h('div.mo-cols', {},
         h('div.mo-col', {}, P.sumTable(t.sum),
           P.block('남은 돈', 'mo-key', P.table(null, [
             h('tr', {}, P.td('순 매상'), P.td(won(t.sum.net.w), 'mo-w')),
             h('tr', {}, P.td('지출'), P.td(won(t.spendAll), 'mo-w')),
             h('tr', {}, P.td('인건비'), P.td(won(t.labor.all), 'mo-w')),
-            h('tr.mo-strong', {}, P.td('남은 돈'), P.td(won(t.left), 'mo-w'))], ['40%', '']))),
+            h('tr.mo-strong', {}, P.td('남은 돈'), P.td(won(t.left), 'mo-w'))], ['40%', ''])), byShop),
         h('div.mo-col', {}, P.payTable(t.pay)),
         h('div.mo-col', {}, P.discTable(t.disc),
           P.block('지출 세부 내역', '', P.table(null, [...spendRows, h('tr.mark-b', {}, P.td('합계'), P.td(won(t.spendAll), 'mo-w'))], ['50%', ''])))));
-    } else total.append(h('p.mo-hint', { text: have.length ? '달 카드 오른쪽 위의 동그라미를 눌러 합칠 달을 골라 주세요.' : C.empty }));
+    } else total.append(h('p.mo-hint', { text: have.length ? '달 카드 오른쪽 위의 동그라미를 눌러 합칠 달을 골라 주세요.' : all ? '이 해에는 아직 정산이 없어요.' : C.empty }));
 
-    wrap.replaceChildren(yearBar, cards, total);
+    wrap.replaceChildren(storeBar, yearBar, cards, total);
   }
   async function go(y) { year = y; await ctx.local.set('myear', y); draw(); }
+  async function pickStore(id) { sid = id; await ctx.local.set('mstore', id); draw(); }
+  async function addStore() {
+    const t = await ctx.ask('새 가게 이름', { hint: '예: 2호점', ok: '더하기' });
+    if (!t) return;
+    const s = await money.addStore(t);
+    pickStore(s.id);
+  }
   async function start(m) {
-    const doc = await money.create(year, m);
-    const pick = await ctx.local.get('mpick:' + year, null);
-    if (pick) await ctx.local.set('mpick:' + year, [...pick, m]);
-    ctx.go('money/' + doc.id);
+    const doc = await money.of(sid).create(year, m);
+    const key = `mpick:${sid ? sid + ':' : ''}${year}`;
+    const pick = await ctx.local.get(key, null);
+    if (pick) await ctx.local.set(key, [...pick, m]);
+    ctx.go(monthPath(sid, doc.id));
   }
   await draw();
   return wrap;
 }
 
 // ── 한 달 정산 ──
-export async function openMonth(ctx, money, start, leave) {
+export async function openMonth(ctx, money, start, leave, shopName = '') {      // money = 그 가게의 정산(createMoney().of(가게 id)), shopName = 가게가 둘 이상일 때만
   const { h } = ctx;
   const P = parts(h);
   const doc = start;
   const last = daysIn(doc.y, doc.m);
   const today = new Date();
   const isNow = today.getFullYear() === doc.y && today.getMonth() + 1 === doc.m;
-  const pageKey = 'mpage:' + (doc.sample ? 'sample' : doc.id);      // 예시는 진짜 달과 보던 페이지를 따로
+  const pageKey = 'mpage:' + (doc.sample ? 'sample' : (money.sid ? money.sid + ':' : '') + doc.id);      // 예시는 진짜 달과 보던 페이지를 따로
   let at = await ctx.local.get(pageKey, doc.sample ? 1 : isNow ? today.getDate() : 'sum');
   if (at !== 'sum' && !(at >= 1 && at <= last)) at = 'sum';
   let timer = null, calcs = [];
@@ -205,7 +267,7 @@ export async function openMonth(ctx, money, start, leave) {
   printBtn.insertAdjacentHTML('afterbegin', PRINT);
   const top = h('header.s-top', {},
     h('button.s-tool', { icon: 'back', title: '정산 목록', 'aria-label': '정산 목록', onclick: () => { flush(); leave(); } }),
-    h('h1.mo-title', { text: doc.sample ? '예시 정산' : `${doc.y}년 ${doc.m}월 정산` }), saveEl, h('div.s-push'),
+    h('h1.mo-title', { text: doc.sample ? '예시 정산' : `${shopName ? shopName + ' · ' : ''}${doc.y}년 ${doc.m}월 정산` }), saveEl, h('div.s-push'),
     h('div.s-printwrap', {}, printBtn, printMenu));
 
   // ── 왼쪽 목록 ──
@@ -316,7 +378,7 @@ export async function openMonth(ctx, money, start, leave) {
   }
 
   function head(when, title, whoEl) {
-    return h('header.mo-shead', {}, h('b.mo-when', { text: when }), h('h2', { text: title }),
+    return h('header.mo-shead', {}, h('b.mo-when', {}, shopName ? h('small.mo-shop', { text: shopName }) : null, h('span', { text: when })), h('h2', { text: title }),
       h('label.mo-who', {}, h('small', { text: '정산책임자' }), whoEl));
   }
 

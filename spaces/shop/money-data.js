@@ -148,39 +148,78 @@ export function combine(docs) {
 }
 
 // ── 저장 ──
+// 가게가 여러 개일 수 있음. 가게 목록은 stores = [{ id, name }]
+// 첫 가게(id '')는 예전 자리 그대로(settles, settle:<YYYY-MM>) → 예전 자료를 옮길 필요 없음
+// 다른 가게는 settles:<가게 id>, settle:<가게 id>:<YYYY-MM>
 export function createMoney(store) {
-  const list = () => store.get('settles', []);
+  const stores = async () => {
+    const l = await store.get('stores', null);
+    return Array.isArray(l) && l.length ? l : [{ id: '', name: C.store }];
+  };
+  // 가게 하나의 정산들
+  function of(sid = '') {
+    const pre = sid ? sid + ':' : '';
+    const list = () => store.get('settles' + (sid ? ':' + sid : ''), []);
+    return {
+      sid,
+      list: async () => (await list()).sort((a, b) => a.id.localeCompare(b.id)),
+      async get(id) {
+        const doc = await store.get('settle:' + pre + id, null);
+        return doc ? fixMonth(doc) : null;
+      },
+      // 새 달: 같은 가게의 바로 앞 달에서 직원 명단·업체·정산책임자를 이어받음 (근무 기록은 빈 채로)
+      async create(y, m) {
+        const id = monthId(y, m);
+        const before = (await list()).map(e => e.id).filter(x => x < id).sort().pop();
+        const prev = before ? await this.get(before) : null;
+        const doc = fixMonth({
+          id, who: prev?.who || '',
+          staff: prev ? prev.staff.map(s => ({ ...s })) : [],
+          vendors: prev ? prev.vendors.map(v => ({ ...v })) : undefined,
+          mon: {}, days: {},
+        });
+        await this.save(doc);
+        return doc;
+      },
+      async save(doc) {
+        doc.at = Date.now();
+        await store.set('settle:' + pre + doc.id, doc);
+        const l = await list();
+        const i = l.findIndex(e => e.id === doc.id);
+        if (i < 0) l.push({ id: doc.id, at: doc.at }); else l[i] = { id: doc.id, at: doc.at };
+        await store.set('settles' + (sid ? ':' + sid : ''), l);
+      },
+      async remove(id) {
+        await store.del('settle:' + pre + id);
+        await store.set('settles' + (sid ? ':' + sid : ''), (await list()).filter(e => e.id !== id));
+      },
+    };
+  }
   return {
-    list: async () => (await list()).sort((a, b) => a.id.localeCompare(b.id)),
-    async get(id) {
-      const doc = await store.get('settle:' + id, null);
-      return doc ? fixMonth(doc) : null;
+    stores,
+    of,
+    async addStore(name) {
+      const l = await stores();
+      const s = { id: newId(), name };
+      await store.set('stores', [...l, s]);
+      return s;
     },
-    // 새 달: 바로 앞에 있는 달의 직원 명단·업체를 이어받음 (근무 기록은 빈 채로)
-    async create(y, m) {
-      const id = monthId(y, m);
-      const before = (await list()).map(e => e.id).filter(x => x < id).sort().pop();
-      const prev = before ? await this.get(before) : null;
-      const doc = fixMonth({
-        id, who: prev?.who || '',
-        staff: prev ? prev.staff.map(s => ({ ...s })) : [],
-        vendors: prev ? prev.vendors.map(v => ({ ...v })) : undefined,
-        mon: {}, days: {},
-      });
-      await this.save(doc);
-      return doc;
+    async renameStore(id, name) {
+      await store.set('stores', (await stores()).map(s => (s.id === id ? { ...s, name } : s)));
     },
-    async save(doc) {
-      doc.at = Date.now();
-      await store.set('settle:' + doc.id, doc);
-      const l = await list();
-      const i = l.findIndex(e => e.id === doc.id);
-      if (i < 0) l.push({ id: doc.id, at: doc.at }); else l[i] = { id: doc.id, at: doc.at };
-      await store.set('settles', l);
+    // 가게 지우기: 그 가게의 모든 달도 지움. 되돌리기용으로 지운 것을 돌려줌
+    async removeStore(id) {
+      const l = await stores(), at = l.findIndex(s => s.id === id);
+      const m = of(id), docs = [];
+      for (const e of await m.list()) { docs.push(await m.get(e.id)); await m.remove(e.id); }
+      await store.set('stores', l.filter(s => s.id !== id));
+      return { shop: l[at], at, docs };
     },
-    async remove(id) {
-      await store.del('settle:' + id);
-      await store.set('settles', (await list()).filter(e => e.id !== id));
+    async restoreStore({ shop, at, docs }) {
+      const l = await stores();
+      l.splice(Math.min(at, l.length), 0, shop);
+      await store.set('stores', l);
+      for (const d of docs) await of(shop.id).save(d);
     },
   };
 }

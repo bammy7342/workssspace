@@ -265,3 +265,20 @@
 .space-shop .mo-link { color: var(--main-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .space-shop .mo-block td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .space-shop .s-save.mo-sample { color: var(--main-text); font-weight: 600; }
+.space-shop .mo-when { display: grid; } .space-shop .mo-when .mo-shop { font-size: 12px; color: var(--main-text); font-weight: 700; }
+/* 가게 고르기 줄, 모든 가게 카드 */
+.space-shop .mo-stores { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+.space-shop .mo-stores .s-group { gap: 6px; margin-right: 4px; }
+.space-shop .mo-stores .s-chip { height: 32px; padding: 0 14px; font-size: 13.5px; font-weight: 600; }
+.space-shop .mo-stores .mo-all { box-shadow: inset 0 0 0 1px var(--line); background: none; }
+.space-shop .mo-stores .mo-all[aria-pressed="true"] { background: var(--ink); box-shadow: none; }
+.space-shop .mo-month.all { cursor: default; }
+.space-shop .mo-month.all:hover { transform: none; box-shadow: 0 1px 3px var(--line); }
+.space-shop .mo-month.all.on:hover { box-shadow: 0 0 0 2px var(--main), 0 1px 3px var(--line); }
+.space-shop .mo-month.none.off { cursor: default; }
+.space-shop .mo-month.none.off:hover { background: none; color: var(--dim); }
+.space-shop .mo-shops { display: grid; gap: 2px; margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--line); }
+.space-shop .mo-shops button { display: flex; justify-content: space-between; gap: 6px; padding: 3px 6px; margin: 0 -6px; border-radius: 8px; font-size: 12px; }
+.space-shop .mo-shops button:hover { background: var(--press); }
+.space-shop .mo-shops span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
+.space-shop .mo-shops b { font-variant-numeric: tabular-nums; }
