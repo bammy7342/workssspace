@@ -1,5 +1,6 @@
-// 가게 공간. 위쪽 칸 '매뉴얼 | 정산 | 장사 흐름' (장사 흐름은 아직 준비 중)
+// 가게 공간. 위쪽 칸 '매뉴얼 | 정산 | 발주 | 장사 흐름' (장사 흐름은 아직 준비 중)
 // 주소: #/s/shop = 첫 화면, #/s/shop/m/<매뉴얼 id> = 매뉴얼 하나 편집, #/s/shop/money/<YYYY-MM> = 첫 가게의 한 달 정산(다른 가게는 money/<가게 id>/<YYYY-MM>), #/s/shop/money/sample = 예시 정산(저장 안 함)
+//       #/s/shop/order/[<가게 id>/]items = 품목표, #/s/shop/order/[<가게 id>/]<발주서 id> = 발주서 한 장, #/s/shop/order/sample = 예시 발주서(저장 안 함)
 // 바깥 기능은 ctx만 사용
 import { config } from './config.js';
 import { createData } from './data.js';
@@ -7,6 +8,8 @@ import { openManual } from './manual.js';
 import { createMoney } from './money-data.js';
 import { moneyHome, openMonth } from './money.js';
 import { sampleMonth, SAMPLE } from './money-sample.js';
+import { createOrders, sampleOrder } from './order-data.js';
+import { orderHome, openItems, openOrder } from './order.js';
 
 let off = null;
 
@@ -15,6 +18,7 @@ export async function mount(root, ctx) {
   const { h } = ctx;
   const data = createData(ctx.store);
   const money = createMoney(ctx.store);
+  const orders = createOrders(ctx.store);
   let editor = null;
 
   const tabNow = async () => {
@@ -44,6 +48,21 @@ export async function mount(root, ctx) {
       root.replaceChildren(editor.el);
       return;
     }
+    // 발주
+    const or = /^order\/(?:([\w-]+)\/)?([\w-]+)$/.exec(path || '');
+    if (or) {
+      const sid = or[1] || '', shops = await money.stores(), shop = shops.find(s => s.id === sid);
+      if (!shop) { ctx.go(''); return; }
+      const mine = orders.of(sid), name = shops.length > 1 ? shop.name : '';
+      if (or[2] === 'items') editor = await openItems(ctx, mine, money, name, () => ctx.go(''));
+      else {
+        const o = or[2] === 'sample' ? sampleOrder() : await mine.get(or[2]);
+        if (!o) { ctx.go(''); return; }
+        editor = await openOrder(ctx, mine, money.of(sid), o, name, () => ctx.go(''));
+      }
+      root.replaceChildren(editor.el);
+      return;
+    }
     root.replaceChildren(await home(await tabNow()));
   }
 
@@ -63,6 +82,10 @@ export async function mount(root, ctx) {
     }
     if (tab === 'money') {
       page.append(await moneyHome(ctx, money));
+      return page;
+    }
+    if (tab === 'order') {
+      page.append(await orderHome(ctx, orders, money));
       return page;
     }
     head.append(

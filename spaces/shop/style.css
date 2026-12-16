@@ -282,3 +282,41 @@
 .space-shop .mo-shops button:hover { background: var(--press); }
 .space-shop .mo-shops span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--dim); }
 .space-shop .mo-shops b { font-variant-numeric: tabular-nums; }
+
+/* ── 발주 ── 정산과 같은 틀(.mo-*)을 쓰고 다른 점만 */
+.space-shop .mo-years > b.or-shop { min-width: 0; text-align: left; font-size: 17px; }
+.space-shop .or-sheet .s-btn { color: var(--ink); }
+.space-shop .or-home { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 18px; align-items: start; }
+.space-shop .or-list { display: grid; gap: 6px; }
+.space-shop .or-list .s-empty { padding: 50px 0; }
+.space-shop .or-date { margin: 10px 4px 2px; font-size: 13px; color: var(--dim); font-weight: 700; }
+.space-shop .or-date:first-child { margin-top: 0; }
+.space-shop .or-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto 70px; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 16px; background: var(--card); box-shadow: 0 1px 3px var(--line); transition: transform .15s, box-shadow .15s; }
+.space-shop .or-row:hover { transform: translateY(-1px); box-shadow: 0 8px 20px var(--shade); }
+.space-shop .or-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.space-shop .or-total { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+.space-shop .or-state { justify-self: end; padding: 3px 10px; border-radius: 11px; background: var(--press); font-size: 12px; font-weight: 700; white-space: nowrap; }
+.space-shop .or-state.sent { background: var(--soft); color: var(--main-text); }
+.space-shop .or-state.got { background: var(--main); color: var(--on-main); }
+.space-shop .or-side { display: grid; gap: 10px; position: sticky; top: 0; }
+.space-shop .or-side .mo-hint { font-size: 12.5px; line-height: 1.5; word-break: keep-all; }
+.space-shop .or-pick { width: 260px; }
+.space-shop .or-pick > button { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.space-shop .or-pick > button small { padding: 0; font-weight: 500; }
+.space-shop .or-sheet { max-width: 1000px; min-width: 760px; }
+.space-shop .or-canvas { padding: 4px 20px 30px; }
+.space-shop .or-vname { display: flex; align-items: center; gap: 10px; min-width: 220px; }
+.space-shop .or-vname input { width: 200px; height: 32px; padding: 0 8px; border: 0; border-bottom: 1px solid var(--line); background: none; outline: 0; font: inherit; font-size: 16px; font-weight: 700; color: inherit; }
+.space-shop .or-vname input:focus { border-color: var(--main); }
+.space-shop .or-dateinput { width: 160px !important; font-size: 14px !important; }
+.space-shop .or-tools { display: flex; align-items: center; gap: 10px; }
+.space-shop .or-tools .mo-hint { font-size: 12.5px; }
+.space-shop .or-qty > div { display: flex; align-items: center; }
+.space-shop .or-qty .mo-in { flex: 1; min-width: 0; }
+.space-shop .or-sug { flex: none; height: 22px; margin-right: 4px; padding: 0 8px; border-radius: 11px; background: var(--soft); color: var(--main-text); font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.space-shop .or-sug:not(:disabled):hover { filter: brightness(.95); }
+.space-shop .or-sug:disabled { background: var(--press); color: var(--dim); opacity: .6; }
+.space-shop .or-fixed { font-weight: 700; }
+.space-shop .or-states .s-tbtn { padding: 0 12px; font-weight: 600; }
+.space-shop .s-top .s-btn .icon { width: 16px; height: 16px; }
+.space-shop .or-help .s-help { width: 440px; } .space-shop .or-help .s-help p { grid-template-columns: 96px 1fr; } .space-shop .mo-years .or-help { margin-left: 0; }
