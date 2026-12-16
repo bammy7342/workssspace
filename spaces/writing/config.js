@@ -18,7 +18,7 @@ export const config = {
   // 작품 종류. 나중에 바꿀 수 있음. 모든 종류에 세계를 더할 수 있음
   types: {
     long:  { name: '긴 글',       note: '소설, 책. 장으로 나눠 써요', icon: 'book' },
-    short: { name: '짧은 글',     note: '일기, 에세이, 블로그', icon: 'pen' },
+    short: { name: '짧은 글',     note: '에세이, 블로그', icon: 'pen' },
     plan:  { name: '정리하는 글', note: '기획서, 공부 정리', icon: 'list' },
     world: { name: '세계만',      note: '글은 나중에, 세계부터', icon: 'planet' },
   },

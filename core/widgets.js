@@ -39,6 +39,7 @@ export const widgets = {
             h('small', { text: i ? DAYS[new Date(t + 'T00:00').getDay()] : '오늘' }), h('i', { icon: skyOf(d.weather_code[i])[2] }), h('b', { text: deg(d.temperature_2m_max[i]) }), h('small', { text: deg(d.temperature_2m_min[i]) })))),
           h('small.from', { text: `${got.stale ? '인터넷이 안 돼서 앞서 받은 정보예요 · ' : ''}${when(got.at)} 기준 · Open-Meteo` }));
       };
+      box.replaceChildren(h('p.card-wait', { text: `${city[0]} 날씨를 가져오는 중…` }));      // 받는 동안 빈칸으로 두지 않음
       await run();
       const timer = setInterval(run, 30 * 60000);
       return () => { off = true; clearInterval(timer); };
@@ -63,6 +64,7 @@ export const widgets = {
             h('span', {}, h('b', { text: won(now) + '원' }), h('small', { text: `${diff >= 0 ? '▲' : '▼'} ${won(Math.abs(diff))}` })));
         }), h('small.from', { text: `${got.stale ? '인터넷이 안 돼서 앞서 받은 정보예요 · ' : ''}${last.getMonth() + 1}월 ${last.getDate()}일 기준, 하루 한 번 · 유럽중앙은행` }));
       };
+      box.replaceChildren(h('p.card-wait', { text: '환율을 가져오는 중…' }));
       await run();
     },
   },

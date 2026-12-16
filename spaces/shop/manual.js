@@ -178,12 +178,12 @@ export async function openManual(ctx, data, start, leave) {
       tool('merge', '합치기', 'size', merge, '이 칸부터 끝까지 한 칸으로 합치기')),
     group('줄 색', ...markBtns),
     group('표',
-      tool('bCopy', '', COPY, () => copyTable(blockOf(focus.b)), '표를 엑셀용으로 복사'),
-      tool('bDup', '', 'layers', () => dupBlock(focus.b), '표 복사본 만들기'),
+      tool('bCopy', '엑셀 복사', COPY, () => copyTable(blockOf(focus.b)), '표를 엑셀용으로 복사'),
+      tool('bDup', '복사본', 'layers', () => dupBlock(focus.b), '표 복사본 만들기'),
       tool('bPrev', '', 'prev', () => moveBlock(focus.b, -1), '표를 앞으로'),
       tool('bNext', '', 'next', () => moveBlock(focus.b, 1), '표를 뒤로'),
-      tool('bWide', '', WIDE, () => { const b = blockOf(focus.b); change(() => { b.wide = !b.wide; }); }, '한 줄 전체 너비로 / 한 칸 너비로'),
-      tool('bDel', '', 'trash', () => delBlock(focus.b), '표 지우기')),
+      tool('bWide', '넓게', WIDE, () => { const b = blockOf(focus.b); change(() => { b.wide = !b.wide; }); }, '한 줄 전체 너비로 / 한 칸 너비로'),
+      tool('bDel', '지우기', 'trash', () => delBlock(focus.b), '표 지우기')),
     h('div.s-helpwrap', {}, helpBtn, helpBox));
 
   // ── 왼쪽 페이지 목록 ──

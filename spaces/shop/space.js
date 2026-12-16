@@ -1,9 +1,12 @@
-// 가게 공간. 위쪽 칸 '매뉴얼 | 정산 | 장사 흐름' (정산·장사 흐름은 아직 준비 중)
-// 주소: #/s/shop = 첫 화면, #/s/shop/m/<매뉴얼 id> = 매뉴얼 하나 편집
+// 가게 공간. 위쪽 칸 '매뉴얼 | 정산 | 장사 흐름' (장사 흐름은 아직 준비 중)
+// 주소: #/s/shop = 첫 화면, #/s/shop/m/<매뉴얼 id> = 매뉴얼 하나 편집, #/s/shop/money/<YYYY-MM> = 한 달 정산, #/s/shop/money/sample = 예시 정산(저장 안 함)
 // 바깥 기능은 ctx만 사용
 import { config } from './config.js';
 import { createData } from './data.js';
 import { openManual } from './manual.js';
+import { createMoney } from './money-data.js';
+import { moneyHome, openMonth } from './money.js';
+import { sampleMonth, SAMPLE } from './money-sample.js';
 
 let off = null;
 
@@ -11,6 +14,7 @@ export async function mount(root, ctx) {
   ctx.loadCss(new URL('./style.css', import.meta.url));
   const { h } = ctx;
   const data = createData(ctx.store);
+  const money = createMoney(ctx.store);
   let editor = null;
 
   const tabNow = async () => {
@@ -26,6 +30,14 @@ export async function mount(root, ctx) {
       const doc = await data.get(m[1]);
       if (!doc) { ctx.go(''); return; }
       editor = await openManual(ctx, data, doc, () => ctx.go(''));
+      root.replaceChildren(editor.el);
+      return;
+    }
+    const mo = /^money\/(\d{4}-\d{2}|sample)$/.exec(path || '');
+    if (mo) {
+      const doc = mo[1] === SAMPLE ? sampleMonth() : await money.get(mo[1]);
+      if (!doc) { ctx.go(''); return; }
+      editor = await openMonth(ctx, money, doc, () => ctx.go(''));
       root.replaceChildren(editor.el);
       return;
     }
@@ -46,14 +58,20 @@ export async function mount(root, ctx) {
       page.append(h('div.s-soon', {}, h('b', { text: def.title }), h('p', { text: def.soon })));
       return page;
     }
+    if (tab === 'money') {
+      page.append(await moneyHome(ctx, money));
+      return page;
+    }
     head.append(
-      h('button.s-btn.quiet.s-idea', { icon: 'leaf', title: '생각을 가지로 펼치기 (공용 도구, 가게 이름표가 붙어요)', onclick: () => ctx.idea.start() }, h('span', { text: ctx.names.idea })),
+      h('button.s-btn.quiet.s-idea', { icon: 'leaf', title: '가게에서 시작한 브레인스토밍 보기', onclick: () => ctx.idea.list() }, h('span', { text: ctx.names.idea })),
       h('button.s-btn.quiet', { icon: 'book', onclick: () => make(config.sample) }, h('span', { text: '예시 보기' })),
       h('button.s-btn.ink', { icon: 'plus', onclick: makeNew }, h('span', { text: '새 매뉴얼' })));
     const shelf = h('div.s-shelf');
     page.append(shelf);
     const list = await data.list();
-    if (!list.length) shelf.append(h('p.s-empty', { text: config.manual.empty }));
+    if (!list.length) shelf.append(h('div.s-empty', {}, h('p', { text: config.manual.empty }),      // 비어 있으면 가운데에 시작 버튼을 크게
+      h('div.s-emptybtns', {}, h('button.s-btn.quiet', { icon: 'book', onclick: () => make(config.sample) }, h('span', { text: '예시 보기' })),
+        h('button.s-btn.ink', { icon: 'plus', onclick: makeNew }, h('span', { text: '새 매뉴얼' })))));
     for (const e of list) shelf.append(card(e));
     return page;
   }

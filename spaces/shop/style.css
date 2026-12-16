@@ -53,7 +53,8 @@
 .space-shop .s-cardtools { position: absolute; top: 16px; right: 16px; display: flex; gap: 2px; padding: 3px; border-radius: 17px; background: var(--card); box-shadow: 0 2px 10px var(--shade); opacity: 0; transition: opacity .15s; }
 .space-shop .s-card:is(:hover, :focus-within) .s-cardtools { opacity: 1; }
 .space-shop .s-cardtools .s-tool { width: 30px; height: 30px; }
-.space-shop .s-empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--dim); }
+.space-shop .s-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 16px; padding: 80px 0; text-align: center; color: var(--dim); }
+.space-shop .s-empty p { margin: 0; } .space-shop .s-emptybtns { display: flex; gap: 8px; }
 .space-shop .s-soon { display: grid; gap: 6px; max-width: 520px; padding: 22px 24px; border-radius: 22px; background: var(--card); line-height: 1.6; }
 .space-shop .s-soon p { color: var(--dim); word-break: keep-all; }
 
@@ -172,3 +173,95 @@
 .space-shop .s-helphead .s-tool { width: 30px; height: 30px; margin: -4px -6px 0 0; }      /* 닫기: 다른 작은 버튼처럼 동그랗게 */
 .space-shop .s-helphead .s-tool .icon { width: 16px; height: 16px; }
 .space-shop .s-idea .icon { color: var(--main-text); }
+
+/* ── 정산 ── 매뉴얼 편집과 같은 틀(.s-editor, .s-pages, .s-page, .s-block)을 쓰고, 다른 점만 여기에 */
+/* 연도 화면 */
+.space-shop .mo-home { display: grid; gap: 18px; }
+.space-shop .mo-years { display: flex; align-items: center; gap: 6px; }
+.space-shop .mo-years > b { min-width: 86px; text-align: center; font-size: 19px; font-weight: 750; }
+.space-shop .mo-years .s-group { margin-left: 12px; }
+.space-shop .mo-months { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+.space-shop .mo-month { position: relative; display: grid; align-content: start; gap: 2px; min-height: 150px; padding: 12px 14px 14px; border-radius: 18px; background: var(--card); box-shadow: 0 1px 3px var(--line); cursor: pointer; transition: transform .18s, box-shadow .18s; }
+.space-shop .mo-month:hover { transform: translateY(-2px); box-shadow: 0 10px 26px var(--shade); }
+.space-shop .mo-month.on { box-shadow: 0 0 0 2px var(--main), 0 1px 3px var(--line); }
+.space-shop .mo-month.none { place-content: center; justify-items: center; gap: 4px; background: none; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--dim); text-align: center; }
+.space-shop .mo-month.none:hover { background: var(--card); color: var(--ink); }
+.space-shop .mo-month.none span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--press); }
+.space-shop .mo-month.none .icon { width: 15px; height: 15px; }
+.space-shop .mo-mhead { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+.space-shop .mo-mhead b { font-size: 16px; }
+.space-shop .mo-check { display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--line); color: transparent; }
+.space-shop .mo-check .icon { width: 14px; height: 14px; }
+.space-shop .mo-check[aria-pressed="true"] { background: var(--main); color: var(--on-main); box-shadow: none; }
+.space-shop .mo-big { font-size: 19px; font-weight: 750; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.space-shop .mo-month dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; margin: 10px 0 0; font-size: 12px; }
+.space-shop .mo-month dt { color: var(--dim); }
+.space-shop .mo-month dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.space-shop .mo-del { position: absolute; right: 10px; bottom: 10px; opacity: 0; }
+.space-shop .mo-month:is(:hover, :focus-within) .mo-del { opacity: 1; }
+.space-shop .mo-month:is(:hover, :focus-within) dl { margin-right: 26px; }
+.space-shop .mo-total { display: grid; gap: 14px; padding: 18px 20px 20px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 3px var(--line); }
+.space-shop .mo-total > header { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.space-shop .mo-total h2 { font-size: 17px; }
+.space-shop .mo-hint { color: var(--dim); }
+.space-shop .mo-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.space-shop .mo-col { display: grid; align-content: start; gap: 12px; min-width: 0; }
+
+/* 한 달 정산 */
+.space-shop .mo-editor { grid-template-rows: auto minmax(0, 1fr); }
+.space-shop .mo-title { margin: 0 6px; font-size: 20px; font-weight: 750; letter-spacing: -.02em; white-space: nowrap; }
+.space-shop .mo-pages { gap: 1px; }
+.space-shop .mo-pages .s-pgbtn { height: 34px; }
+.space-shop .mo-sumicon .icon { width: 14px; height: 14px; }
+.space-shop .mo-daylabel { padding: 10px 10px 4px; font-weight: 700; }
+.space-shop .mo-weekend { color: var(--main-text); }
+.space-shop .mo-dot { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; }
+.space-shop .mo-dot.on { background: var(--main); }
+.space-shop .mo-canvas { padding-top: 2px; }
+.space-shop .mo-sheet { aspect-ratio: auto; min-width: 880px; gap: 12px; }
+.space-shop .mo-shead { display: flex; align-items: center; gap: 16px; padding-bottom: 8px; border-bottom: 2px solid var(--main); }
+.space-shop .mo-when { min-width: 150px; font-size: 16px; }
+.space-shop .mo-shead h2 { flex: 1; text-align: center; font-size: 21px; font-weight: 800; letter-spacing: .3em; color: var(--main-text); }
+.space-shop .mo-who { display: flex; align-items: center; gap: 8px; min-width: 150px; }
+.space-shop .mo-who input { width: 110px; height: 30px; padding: 0 8px; border: 0; border-bottom: 1px solid var(--line); background: none; outline: 0; font-weight: 600; }
+.space-shop .mo-who input:focus { border-color: var(--main); }
+.space-shop .mo-must-note { color: var(--main-text); font-size: 12.5px; font-weight: 600; }
+.space-shop .mo-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.space-shop .mo-pair { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.space-shop .mo-block .s-btitle { cursor: default; }
+.space-shop .mo-block :is(th, td) { height: 28px; padding: 0 5px; cursor: default; font-variant-numeric: tabular-nums; }
+.space-shop .mo-block thead th { font-size: 12px; }
+.space-shop .mo-block td:first-child { font-weight: 600; }
+.space-shop .mo-block td.mo-cell { padding: 0; cursor: text; }
+.space-shop .mo-block td.mo-cell:focus-within { box-shadow: inset 0 0 0 2px var(--main); }
+.space-shop .mo-in { width: 100%; height: 28px; padding: 0 6px; border: 0; background: none; outline: 0; font: inherit; color: inherit; text-align: center; }
+.space-shop .mo-in:hover { background: var(--press); }
+.space-shop .mo-in::placeholder { color: var(--dim); opacity: .7; font-weight: 500; }
+.space-shop .mo-won { text-align: right; padding-right: 8px; }
+.space-shop .mo-n { text-align: center; }
+.space-shop td.mo-w { text-align: right; padding-right: 8px; }
+.space-shop td.mo-cur { color: var(--dim); }
+.space-shop td.mo-calc { color: var(--dim); }
+.space-shop td.mo-auto { color: var(--dim); font-size: 11.5px; }
+.space-shop .mo-tone { color: var(--main-text); }
+.space-shop td.mo-must { background: var(--s-mark-a); }
+.space-shop .mo-state { appearance: none; cursor: pointer; font-weight: 600; }
+.space-shop .mo-state.auto { color: var(--dim); font-weight: 500; }
+.space-shop .mo-state option { background: var(--card); color: var(--ink); }
+.space-shop .mo-key { box-shadow: 0 0 0 1.5px var(--main); }
+.space-shop .mo-block tr.mo-strong td { font-weight: 800; color: var(--main-text); background: var(--s-mark-a); }
+.space-shop .mo-none { padding: 10px !important; color: var(--dim); font-weight: 500 !important; }
+.space-shop .mo-x { width: 36px; padding: 0 !important; }
+.space-shop .mo-x .s-tool { margin: auto; opacity: .5; }
+.space-shop .mo-x .s-tool:hover { opacity: 1; }
+.space-shop .mo-add { display: flex; align-items: center; gap: 6px; width: 100%; height: 30px; padding: 0 12px; border-top: 1px solid var(--s-cell); color: var(--dim); font-size: 12.5px; font-weight: 600; }
+.space-shop .mo-add:hover { background: var(--press); color: var(--ink); }
+.space-shop .mo-add .icon { width: 14px; height: 14px; }
+.space-shop .mo-block:has(.mo-add) table { border-radius: 0; }
+.space-shop .mo-notewrap { padding: 2px 4px; }
+.space-shop .mo-notewrap .mo-in { height: 36px; text-align: left; }
+.space-shop .mo-out { display: block; padding: 0 6px; line-height: 28px; white-space: nowrap; overflow: hidden; }
+.space-shop .mo-print .mo-won + *, .space-shop .mo-print td.mo-cell { text-align: center; }
+.space-shop .mo-link { color: var(--main-text); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.space-shop .mo-block td { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.space-shop .s-save.mo-sample { color: var(--main-text); font-weight: 600; }

@@ -20,8 +20,8 @@
   --font-ui: 'SUIT', system-ui, 'Malgun Gothic', sans-serif;      /* 설정에서 고르면 core/fonts.js가 바꿈 */
 }
 [data-accent="orange"] { --main: #ff7a4d; }
-[data-accent="violet"] { --main: #8d74e8; --on-main: #ffffff; --soft: #ddd5fa; --glow: #b6a5f2; --glow2: #c9d8ee; --main-text: #6a4fd0; }
-[data-accent="blue"] { --main: #3d7fe6; --on-main: #ffffff; --soft: #cfe1fb; --glow: #9cc3f7; --glow2: #d8d3ee; --main-text: #2463c4; }
+[data-accent="violet"] { --main: #8d74e8; --on-main: #140d2e; --soft: #ddd5fa; --glow: #b6a5f2; --glow2: #c9d8ee; --main-text: #6a4fd0; }
+[data-accent="blue"] { --main: #3d7fe6; --on-main: #07142b; --soft: #cfe1fb; --glow: #9cc3f7; --glow2: #d8d3ee; --main-text: #2463c4; }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --out: #0d0e10; --base: #17181b; --card: #222327; --ink: #efeff1; --on-ink: #17181b; --dim: #a2a3ac; --line: #ffffff17; --press: #ffffff12; --up: #3a3b42;
@@ -346,8 +346,11 @@ a.cal-row:hover { background: var(--press); }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; } }
 
 /* 홈의 '브레인스토밍' 작은 버튼 (core/idea.js) */
-.idea-open { position: relative; z-index: 1; align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; height: 34px; margin-top: calc(1.4 * var(--u)); padding: 0 15px 0 11px; border: 0; border-radius: 17px; background: var(--card); color: var(--ink); font-weight: 600; font-size: 13px; box-shadow: 0 1px 3px var(--line); transition: translate .15s; }
+.home-head { position: relative; z-index: 3; display: flex; pointer-events: none; align-items: flex-end; gap: calc(1.6 * var(--u)); }   /* 인사 + 브레인스토밍 버튼. 나라 칸(z 2)보다 위 */
+.home-head h1 { flex: none; }
+.idea-open { position: relative; z-index: 1; flex: none; pointer-events: auto; display: inline-flex; align-items: center; gap: 7px; height: 34px; margin-bottom: calc(.5 * var(--u)); padding: 0 15px 0 11px; border: 0; border-radius: 17px; background: var(--card); color: var(--ink); font-weight: 600; font-size: 13px; box-shadow: 0 1px 3px var(--line); transition: translate .15s; }
 .idea-open:hover { translate: 0 -1px; }
 .idea-open .icon { width: 16px; height: 16px; color: var(--main-text); }
 .view-wait { margin: 0; padding: 48px; color: var(--dim); font-size: 13.5px; }   /* 켤 때 서버 준비를 기다리는 동안 */
 .home-wait { margin: 0; color: var(--dim); font-size: 13px; }   /* 홈의 칸이 자료를 기다리는 동안 */
+.card-wait { margin: 0; padding: 6px 0; color: var(--dim); font-size: 13px; }   /* 정보 칸이 자료를 받는 동안 */

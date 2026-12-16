@@ -171,7 +171,7 @@ export async function renderList(root, app, data, make) {
   root.replaceChildren(h('div.w-library', {}, h('div.w-shelfpage', {},
     h('header', {}, h('div', {}, tabs, h('small', {}, total)), await goalButton(app, data),
       h('label.w-search', {}, ic('search'), search), h('button.w-btn.main.w-big', { onclick: () => create() }, ic('plus'), h('span', { text: '새 글' }))),
-    hero, h('div.w-filters', {}, kinds, chips, h('span.w-push'), app.h('button.w-btn.w-quiet.w-idea', { icon: 'leaf', title: '생각을 가지로 펼치기 (공용 도구, 서재 이름표가 붙어요)', onclick: () => app.idea.start() }, h('span', { text: app.names.idea }))), shelf), await createStudy(app, data)));
+    hero, h('div.w-filters', {}, kinds, chips, h('span.w-push'), app.h('button.w-btn.w-quiet.w-idea', { icon: 'leaf', title: '서재에서 시작한 브레인스토밍 보기', onclick: () => app.idea.list() }, h('span', { text: app.names.idea }))), shelf), await createStudy(app, data)));
   if (make) create(make);
   return () => {};
 }

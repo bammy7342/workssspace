@@ -15,7 +15,9 @@
 
 /* ── 목록 ── */
 .idea-home { overflow-y: auto; display: grid; align-content: start; gap: 18px; padding: calc(2.8 * var(--u)) calc(3 * var(--u)) 40px; container-type: inline-size; }
-.idea-home > header { display: flex; align-items: flex-end; gap: 16px; }
+.idea-home > header { display: flex; align-items: flex-start; gap: 16px; }      /* 서재·가게처럼 버튼은 제목 줄 오른쪽 */
+.idea-home > header .pill-ink { display: inline-flex; align-items: center; gap: 6px; }
+.idea-home > header .pill-ink .icon { width: 16px; height: 16px; }
 .idea-home > header > div { margin-right: auto; display: grid; gap: 6px; }
 .idea-home h1 { font-size: clamp(22px, 3.8cqw, 30px); font-weight: 700; letter-spacing: -.03em; line-height: 1.25; }
 .idea-home header p { color: var(--dim); word-break: keep-all; }
@@ -34,7 +36,9 @@
 .idea-mark .icon { width: 21px; height: 21px; }
 .idea-cardtools { position: absolute; top: 14px; right: 14px; opacity: 0; transition: opacity .15s; }
 .idea-card-l:is(:hover, :focus-within) .idea-cardtools { opacity: 1; }
-.idea-empty { grid-column: 1 / -1; padding: 60px 0; text-align: center; color: var(--dim); }
+.idea-empty { grid-column: 1 / -1; display: grid; justify-items: center; gap: 16px; padding: 80px 0; text-align: center; color: var(--dim); }
+.idea-empty p { margin: 0; }
+.idea-empty .pill-main { display: inline-flex; align-items: center; gap: 6px; } .idea-empty .pill-main .icon { width: 16px; height: 16px; }
 
 /* ── 트리 하나 ── */
 .idea-edit { display: grid; grid-template-rows: auto minmax(0, 1fr); }

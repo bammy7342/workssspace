@@ -1,10 +1,10 @@
 // 가게 공간에서 바꿀 만한 값. 이름·문구·틀·예시는 여기서 고침
 // 예시 내용은 모두 지어낸 것 (실제 가게 자료를 코드에 넣지 않음. 진짜 내용은 각자 계정에만 저장됨)
 export const config = {
-  // 위쪽 칸. 매뉴얼만 있고 나머지는 '준비 중'
+  // 위쪽 칸. 장사 흐름은 '준비 중'
   tabs: [
     { id: 'manual', title: '매뉴얼' },
-    { id: 'money', title: '정산', soon: '가게 정산 파일을 정리하고 한눈에 보는 곳이에요. 준비 중이에요.' },
+    { id: 'money', title: '정산' },
     { id: 'flow', title: '장사 흐름', soon: '지역별로 장사가 잘되는 흐름을 모아 보는 곳이에요. 준비 중이에요.' },
   ],
 
@@ -18,6 +18,50 @@ export const config = {
     pageCols: 3,          // 새 페이지의 처음 값
     note: '가게 안에서만 보는 자료예요.',     // 새 매뉴얼의 맨 아래 한 줄
     maxFound: 60,         // 검색 결과를 몇 개까지 보여 줄지
+  },
+
+  // 정산. 한 달 = 정산 하나(일보 1~말일 + 월 정산). 이름·줄은 여기서 고치면 모든 달에 같이 바뀜
+  // 업체 이름과 직원 명단은 화면에서 달마다 고침(지난달 것을 이어받음). 아래 업체는 처음 값(지어낸 일반 이름)
+  money: {
+    title: '정산',
+    empty: '아직 정산이 없어요. 달을 눌러 그달 정산을 시작해 보세요.',
+    saveWait: 600,
+    // 매출 현황 줄. to = 매상 요약의 어느 줄에 더할지(card 카드 / deli 배달 / cash 현금, 없으면 안 더함)
+    // sum = 다른 줄의 합으로 자동 계산(직접 안 씀), tone = 글씨를 포인트 색으로
+    pays: [
+      { id: 'card', name: '카드', to: 'card' },
+      { id: 'cash', name: '현금', to: 'cash' },
+      { id: 'easy', name: '간편결제', to: 'card' },
+      { id: 'etc', name: '기타결제', to: 'deli', sum: ['baemin', 'coupang', 'bank'] },
+      { id: 'baemin', name: '배달의민족', tone: true },
+      { id: 'coupang', name: '쿠팡이츠', tone: true },
+      { id: 'bank', name: '계좌이체', tone: true },
+      { id: 'deposit', name: '예치금충전' },
+      { id: 'delicash', name: '배달현금결제' },
+      { id: 'comp', name: '배달보상처리건' },
+    ],
+    // 매상 요약 줄. 총 매상 = 순 매상 + 할인/서비스, 순 매상 = 카드 + 배달 + 현금
+    summary: [
+      { id: 'total', name: '총 매상' },
+      { id: 'disc', name: '할인/서비스' },
+      { id: 'net', name: '순 매상', strong: true },
+      { id: 'card', name: '카드' },
+      { id: 'deli', name: '배달' },
+      { id: 'cash', name: '현금' },
+    ],
+    // each = 건수만 쓰면 금액을 건수 × each로 자동 계산
+    discounts: [
+      { id: 'service', name: '서비스' }, { id: 'pack', name: '포장할인' }, { id: 'staff', name: '직원할인' },
+      { id: 'meal', name: '직원식사' }, { id: 'waste', name: '제품폐기' }, { id: 'coupon', name: '쿠폰&리뷰', each: 3000 },
+    ],
+    vendors: ['식자재', '채소', '고기', '음료', '주류', '가스', '본사 물품', '체크카드 지출'],
+    cash: [50000, 10000, 5000, 1000, 500, 100],          // 시제 권종
+    states: ['근무', '휴무', '월차', '휴가'],              // 비워 두면 출근 시간이 있을 때 '근무', 없으면 '휴무'
+    leave: ['월차', '휴가'],                              // 월 정산에서 월차/휴가로 셀 것
+    reviews: [{ id: 'naver', name: '네이버리뷰' }, { id: 'baemin', name: '배달의민족' }, { id: 'coupang', name: '쿠팡이츠' }],
+    times: ['출근', '퇴근', '외출', '복귀', '외출', '복귀'],
+    kinds: [{ id: 'staff', name: '직원 출근 현황', pay: '월급' }, { id: 'ar', name: 'A.R 출근 현황', pay: '시급' }],
+    week: ['일', '월', '화', '수', '목', '금', '토'],
   },
 
   // 강조 줄. 색은 core.css 변수로만 (노란색 쓰지 않기)

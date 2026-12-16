@@ -25,7 +25,7 @@ export async function createBooks(app, data, tabs) {
   const { h, ic } = app;
   let all = [], word = '';
   const list = h('div.w-bookrows'), total = h('span');
-  const search = h('input', { placeholder: '찾기', 'aria-label': '내 책 찾기', type: 'search' });
+  const search = h('input', { placeholder: '책 찾기', 'aria-label': '내 책 찾기', type: 'search' });
   search.addEventListener('input', () => { word = search.value.trim().toLowerCase(); draw(); });
 
   // 표지: 내 사진 → 가져온 표지 → 제목이 적힌 색 표지

@@ -44,6 +44,12 @@ export async function startIdea(from = 'home') {
   location.hash = '#/idea/' + t.id;
 }
 
+// 목록 열기. from = 그곳에서 시작한 것만 보기 (서재·가게의 버튼), '' = 전부 (홈)
+export async function openIdeas(from = '') {
+  await local.set('filter', from);
+  location.hash = '#/idea';
+}
+
 export async function renderIdea(view, path) {
   await loadCss();
   if (path) {
@@ -63,17 +69,20 @@ async function listPage() {
   const names = {};
   for (const e of all) names[e.from] ??= await placeName(e.from);
   let filter = await local.get('filter', '');
-  if (filter && !all.some(e => e.from === filter)) filter = '';
+  if (filter) names[filter] ??= await placeName(filter);
 
   const shelf = h('div.idea-shelf');
   const chips = h('div.idea-chips');
   function draw() {
-    const froms = [...new Set(all.map(e => e.from))];
-    chips.replaceChildren(...(froms.length > 1 ? ['', ...froms] : []).map(f => h('button.idea-chip', {
+    const froms = [...new Set([...all.map(e => e.from), ...(filter ? [filter] : [])])];
+    chips.replaceChildren(...(all.length && froms.length > 1 ? ['', ...froms] : []).map(f => h('button.idea-chip', {
       text: f ? names[f] || '기타' : '전체', 'aria-pressed': String(f === filter),
       onclick: () => { filter = f; local.set('filter', f); draw(); } })));
     const shown = all.filter(e => !filter || e.from === filter);
-    shelf.replaceChildren(...(shown.length ? shown.map(card) : [h('p.idea-empty', { text: `아직 ${NAME}이 없어요. 떠오른 주제 하나로 시작해 보세요.` })]));
+    // 비어 있으면 가운데에 시작 버튼을 크게
+    shelf.replaceChildren(...(shown.length ? shown.map(card) : [h('div.idea-empty', {},
+      h('p', { text: filter && all.length ? `${names[filter] || '여기'}에서 시작한 ${NAME}이 아직 없어요.` : `아직 ${NAME}이 없어요. 떠오른 주제 하나로 시작해 보세요.` }),
+      h('button.pill-main', { icon: 'plus', onclick: () => startIdea(filter || 'home') }, h('span', { text: `새 ${NAME}` })))]));
   }
   function card(e) {
     const d = new Date(e.at);
@@ -96,7 +105,7 @@ async function listPage() {
   }
   page.append(h('header', {},
     h('div', {}, h('h1', { text: NAME }), h('p', { text: '생각 하나를 위에서 아래로 가지 치며 펼쳐 보세요. 글 아이디어도, 가게 아이디어도.' })),
-    h('button.pill-ink', { onclick: () => startIdea('home') }, h('span', { text: `+ 새 ${NAME}` }))), chips, shelf);
+    h('button.pill-ink', { icon: 'plus', onclick: () => startIdea(filter || 'home') }, h('span', { text: `새 ${NAME}` }))), chips, shelf);      // 고른 칸(서재·가게)에서 새로 만들면 그 이름표가 붙음
   draw();
   return page;
 }
@@ -314,7 +323,7 @@ async function editor(start) {
     place();
   }
   function fit() {
-    const b = bounds(), bw = board.clientWidth, bh = board.clientHeight;
+    const b = bounds(), bh = board.clientHeight, bw = board.clientWidth - (panel.hidden ? 0 : panel.offsetWidth + 14);      // 자세히 칸이 열려 있으면 그 옆 자리에 맞춤
     if (!bw) return;
     scale = Math.min(C.zoom[1], Math.max(C.zoom[0], Math.min((bw - 80) / (b.x2 - b.x1), (bh - 120) / (b.y2 - b.y1), 1)));
     px = (bw - (b.x2 - b.x1) * scale) / 2 - b.x1 * scale;
@@ -370,10 +379,19 @@ async function editor(start) {
   });
 
   // ── 오른쪽 칸 ──
+  // 자세히 칸이 처음 열릴 때 그 밑에 숨는 가지가 없게 트리를 왼쪽으로 (왼쪽 끝은 넘기지 않음)
+  function avoidPanel() {
+    const b = bounds(), free = board.clientWidth - panel.offsetWidth - 28;
+    const left = px + b.x1 * scale, right = px + b.x2 * scale;
+    const shift = Math.min(right - free, left - 40);
+    if (shift > 0) { px -= shift; place(); }
+  }
   function pick(id, opts = {}) {
+    const opened = panel.hidden;
     sel = id;
     draw();
     drawPanel();
+    if (id && opened && !panel.hidden) avoidPanel();
     if (id && opts.reveal !== false) reveal(id);
     if (!opts.keepFocus) board.focus({ preventScroll: true });
   }

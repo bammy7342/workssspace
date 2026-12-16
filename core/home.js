@@ -9,6 +9,7 @@ import { me, onMe } from './profile-data.js';
 import { createInfo } from './info.js';
 import { createWorld } from './globe.js';
 import { ready } from './boot.js';
+import { openIdeas } from './idea.js';
 
 // 작업공간마다 { recent, draft, quick, numbers }. 하나가 실패해도 나머지는 보이게
 export async function askSpaces() {
@@ -64,8 +65,8 @@ export async function renderHome(view) {
   const infoWait = h('aside.info', { 'aria-label': config.names.info, 'aria-busy': 'true' }, h('header', {}, h('h2', { text: config.names.info })), h('p.info-hint', { text: '불러오는 중…' }));
 
   const center = h('main.home', {},
-    h('h1', {}, hello, h('span', { text: config.hello[1] })),
-    h('button.idea-open', { icon: 'leaf', title: '생각을 가지로 펼치기', onclick: () => go('#/idea') }, h('span', { text: config.names.idea })),
+    h('div.home-head', {}, h('h1', {}, hello, h('span', { text: config.hello[1] })),
+      h('button.idea-open', { icon: 'leaf', title: '생각을 가지로 펼치기', onclick: () => openIdeas('') }, h('span', { text: config.names.idea }))),      // 브레인스토밍은 인사 옆 (아래쪽은 나라 칸이 덮음)
     world.stage, world.lines, world.sides.left, world.sides.right,
     h('div.home-tiles', {},
       ...quick.all.map((q, i) => tile(q.icon, q.name, q.note, () => go(q.href), !i)),
